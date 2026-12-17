@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something the plugin should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: What were you trying to do?
+      description: The situation, in your words. What was the last time this got in your way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+      description: Only what you would see or type; skip how it should be built.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you handle it today?
+  - type: dropdown
+    id: size
+    attributes:
+      label: How much does it matter to you?
+      options:
+        - Nice to have
+        - Would use it weekly
+        - Blocks me from using the plugin

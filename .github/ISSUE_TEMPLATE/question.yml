@@ -1,0 +1,15 @@
+name: Question or confusing docs
+description: You could not tell how something works, or a doc made you stop and guess
+labels: [question, documentation]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Which page or command?
+      description: A link to the doc, or the command you ran.
+  - type: textarea
+    id: question
+    attributes:
+      label: What were you trying to do, and where did you get stuck?
+    validations:
+      required: true
