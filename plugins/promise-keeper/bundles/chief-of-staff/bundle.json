@@ -1,0 +1,108 @@
+{
+  "name": "chief-of-staff",
+  "title": "Chief of Staff",
+  "schemaVersion": 1,
+  "description": "Opt-in promises that turn Claude into a chief of staff for your vault: a day view each morning, follow-ups tracked from what you owe people, and a weekly look at what is slipping. Off until you turn it on.",
+  "skills": [
+    "audience-draft",
+    "day-view"
+  ],
+  "promises": [
+    {
+      "id": "cos-day-view",
+      "description": "Lay out the day each morning: calendar-free time, what is due, open misses and the three things that matter most.",
+      "knowledgeType": "day-view",
+      "promisor": "Claude, for me",
+      "promisee": "self",
+      "class": "personal",
+      "vaults": [
+        "personal"
+      ],
+      "folder": "{daily}",
+      "audience": "me",
+      "cadence": "daily",
+      "events": [],
+      "kept": {
+        "description": "Today's daily note has a Day view section with at least three lines.",
+        "check": {
+          "path": "{daily}/{date}.md",
+          "contains": [
+            "### Day view"
+          ],
+          "minLines": 3
+        }
+      },
+      "template": "day-view",
+      "fix": "Run /promise-keeper:day-view and record the keep.",
+      "dependsOn": [
+        "daily-notes"
+      ],
+      "requiresSignoff": false,
+      "state": "active"
+    },
+    {
+      "id": "cos-follow-ups",
+      "description": "When a session ends with something the user owes another person, add it to the Follow-ups note the same day.",
+      "knowledgeType": "follow-up",
+      "promisor": "Claude, for me",
+      "promisee": "self",
+      "class": "personal",
+      "vaults": [
+        "personal"
+      ],
+      "folder": "Promises",
+      "audience": "me",
+      "cadence": "event",
+      "events": [
+        "commitment-made"
+      ],
+      "kept": {
+        "description": "Promises/Follow-ups.md gains a dated line naming the person and the thing owed.",
+        "check": {
+          "path": "Promises/Follow-ups.md",
+          "contains": [
+            "- [ ]"
+          ],
+          "minLines": 1
+        }
+      },
+      "template": "follow-up",
+      "fix": "Append the follow-up to Promises/Follow-ups.md with the append command.",
+      "dependsOn": [],
+      "requiresSignoff": false,
+      "state": "active"
+    },
+    {
+      "id": "cos-slipping",
+      "description": "Each week, list what is slipping: promises missed, to-dos older than two weeks, follow-ups with no reply.",
+      "knowledgeType": "weekly-review",
+      "promisor": "Claude, for me",
+      "promisee": "self",
+      "class": "personal",
+      "vaults": [
+        "personal"
+      ],
+      "folder": "Promises/Weekly",
+      "audience": "me",
+      "cadence": "weekly",
+      "events": [],
+      "kept": {
+        "description": "A note for the ISO week exists in Promises/Weekly with a Slipping section.",
+        "check": {
+          "path": "Promises/Weekly/{week}.md",
+          "contains": [
+            "## Slipping"
+          ],
+          "minLines": 1
+        }
+      },
+      "template": "slipping",
+      "fix": "Write this week's Slipping note from the report and the to-do lists, then record the keep.",
+      "dependsOn": [
+        "daily-notes"
+      ],
+      "requiresSignoff": false,
+      "state": "active"
+    }
+  ]
+}
