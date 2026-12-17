@@ -1,0 +1,73 @@
+---
+name: vault
+description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos) and how to keep it. Use before answering a question about the user's work, people, projects, tools or home (look in the vault first), before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a session works in a git repo whose Tools page is missing or out of date, when a repo changes and its tool note should too, or when a note needs tags.
+when_to_use: The user mentions their vault, Obsidian, daily note, to-do list, Kanban or Task Board; a session finishes meaningful work or reaches a decision worth recording; a Stop hook asks you to log work; a new project, repo or tag appears; the SessionStart or Stop hook says a repo's Tools page is missing or out of date.
+argument-hint: "[what to log or update]"
+---
+
+# The vault (Promise Keeper base layer)
+
+The vault is the user's visual control plane: daily notes show what happened, project hub notes hold project plans and their to-dos, and the Task Board plugin turns every `- [ ]` line in the vault into a Kanban card. Sessions contribute so the user never has to retype what Claude Code already did.
+
+The vault's location comes from the plugin settings and the SessionStart context ("Vault: ..."). If neither gives a path, ask the user once where their vault is and suggest they set `vault_path` in the plugin's settings (`/plugin`, then configure promise-keeper). Other vaults (a team vault, for example) are listed in `Promises/promises.json`; see the `promises` skill.
+
+This base layer is always on. It is also the first promise every user makes: keep today's daily note current.
+
+## Ground rules
+
+1. **Read before you write.** Read every vault file with the Read tool in this session before you Edit or Write it, including today's daily note and a note you created a moment ago; Claude Code refuses an edit to a file it hasn't read. If an edit fails because the file changed (Obsidian or sync may have saved it), read it again and redo the edit. Edit the note in place. Never rewrite a whole note to change a line, never reorder or reword the user's own lines, and keep frontmatter keys you didn't add.
+2. **Keep the formats exactly.** Follow [note formats](references/note-formats.md) and [daily notes](references/daily-notes.md) to the character: headings, emoji, frontmatter keys, wikilinks.
+3. **Tag every entry** with facet tags from the registry (see [tags](references/tags.md)). Never invent a tag silently: reuse an existing one, or propose a new one as a tag page with `status: proposed` and tell the user.
+4. **Write outcomes, not transcripts.** One past-tense bullet per thing done or decided, in plain words a person would write. No command output, file diffs, tool names of your own, or step-by-step narration.
+5. **Keep secrets and other people's private details out.** No tokens, passwords, internal hostnames or customer data. Work happening on a work network stays at the level the user would put in a home note.
+6. **Ask before destructive changes.** Don't delete, move or rename notes or folders, archive daily notes, or change Obsidian settings and plugin data (`.obsidian/`) unless the user asked.
+7. **Plain Markdown files only.** Don't create notes outside the folders described here; use `00-Inbox` when nothing fits.
+8. **Conflicts get a numbered name, never parentheses.** When a note can't be written (sync conflict, locked file, or a note you may not edit), put new entries with nothing to merge in `<name> addendum N.md` and a full rewrite in `<name> revision N.md`, next to the original, with N one more than the highest already there. Leave the original in place. Never write ` (1)`, ` (previous)` or any other parentheses in a file name: Obsidian's file search can't find them.
+
+## Look in the vault first
+
+Before you answer a question about the user's work, projects, people, tools, devices or home, search the vault where the answer most likely lives (the table below and the [vault layout](references/vault-layout.md) say where), and answer from it. Ask the user only when the vault has no answer, and then say where you looked. For a home device, that is its device note, its manuals, its maintenance log and its `## Maintenance` to-dos.
+
+Use what you already know too, but enrich it with what the vault says, and say which facts came from the vault (with a link to the note) and which are general knowledge. When the vault and the user disagree, go by the user and offer to fix the note.
+
+## When to write, and where
+
+| What happened | Where it goes |
+|---|---|
+| Work finished or a decision made in this session | Bullet under `### ✅ Completed` in **today's** daily note |
+| A loose to-do that belongs to no project | `- [ ]` under `### 📋 To Do` in today's daily note |
+| A to-do for a project | The `## Steps` (or the note's existing to-do section) of that project's hub note in `10-Projects/` |
+| A to-do tied to a device or tool | That device or tool note (devices use a `## Maintenance` section) |
+| A to-do you finished | Tick it where it already lives (`- [x]`); don't copy it into the daily note's To Do |
+| A to-do waiting on someone else | Keep it open, add `#waiting` (see [tasks](references/tasks.md)) |
+| A repo gained a feature, release, or changed direction | That repo's tool note in `30-Resources/Tools/<repo>/readme.md`, and a Completed bullet in the daily note |
+| The session works in a git repo with no Tools page, or the README changed since the page was updated | Create or refresh `30-Resources/Tools/<repo>/readme.md` from the README, once per session (see [repo pages](references/repo-notes.md)) |
+| A new repo | A new tool note per [repo pages](references/repo-notes.md#creating-a-page) plus a line in `Code Projects Index.md` under the right theme |
+| A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
+| A standing commitment to keep some knowledge current ("keep my tools pages up to date", "log my runs") | A promise: load the `promises` skill |
+| Something a promise covers (its trigger happened) | Write where the promise says, then record the keep with the promises script (see the `promises` skill) |
+| A link to a daily note | Link it by date alone, `[[2026-12-05]]`, never by its folder, so archiving does not break it |
+| Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
+
+Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.
+
+## Logging a session (the usual flow)
+
+1. Work out today's date in the user's local time and the note path `<vault>/<daily folder>/YYYY-MM-DD.md`.
+2. If the note doesn't exist, create it from the [daily note format](references/daily-notes.md#creating-todays-note).
+3. Read it with the Read tool before any edit, even if you just created it. Skip anything already logged (another session may have written it).
+4. Add Completed bullets at the end of the Completed section, each ending in its tags. Replace a lone `- TBD` placeholder rather than writing under it.
+5. Add or update to-dos where the table above says.
+6. Update tool or project notes if the work changed them, then mention in one line what you logged.
+7. If the SessionStart context lists active promises this work covers, record each keep with the promises script (the `promises` skill says how). A keep the script reports as missed is told to the user, never dropped.
+
+For anything you are unsure about (which project, which tag, whether to log at all), prefer asking in one short question over guessing, and prefer not logging over logging noise.
+
+## References
+
+- [Vault layout](references/vault-layout.md): folders and what lives where
+- [Daily notes](references/daily-notes.md): format, placement, examples
+- [Note formats](references/note-formats.md): project hub, tool and repo notes, device notes, tag pages
+- [Repo pages](references/repo-notes.md): a Tools page for every git repo, created and refreshed from its README
+- [Tags](references/tags.md): facets, registry, proposing a tag, grooming
+- [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`
