@@ -7,8 +7,8 @@ Two places hold settings: the plugin's own settings (asked at install, changed i
 | Setting | Default | What it does |
 |---|---|---|
 | `vault_path` | empty | Your personal vault's root folder (the one with `.obsidian`). Empty turns the hooks off. |
-| `daily_notes_folder` | `Daily Notes` | Folder of `YYYY-MM-DD.md` daily notes, relative to the vault or a full path inside it. |
-| `proposed_tags_folder` | `Tags/_local` | Where a session writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`). |
+| `daily_notes_folder` | `Daily Notes` | Folder of `YYYY-MM-DD.md` daily notes, relative to the vault or a full path inside it. If that folder is not in the vault, the folder in Obsidian's own Daily notes settings is used. |
+| `proposed_tags_folder` | `Tags/_local` | Where a session writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`). Its top folder (`Tags`) is also where the tag list is read from, at every level. |
 | `tools_folder` | `30-Resources/Tools` | Where each git repo gets a page (`<folder>/<repo>/readme.md`) and `Code Projects Index.md`. |
 | `end_of_session_nudge` | on | After a session edits files or commits, Claude is asked once to log the work and record the daily-notes keep. |
 | `repo_tool_pages` | on | Each session is told whether its repo has a Tools page, and asked once to create or refresh it. |

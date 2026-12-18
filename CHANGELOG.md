@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Setup reads the vault you already have.** `/promise-keeper:promises init` now looks at your vault's layout first (Obsidian's own daily notes and templates settings, then your folders: daily notes, templates, tags, repo pages), fills in what it finds and asks only about what's missing. The new `discover` command shows what it found and which plugin settings differ from your vault, without changing anything.
+- **Every tag is found.** The new `tags` command lists every tag in your tags folder at every level, including each team folder the Tag Registry Client imports and deeper folders, once each with where it came from (core, team, local). `-IncludeNotes` adds tags written in notes that have no page. Each session start now says how many tags there are and tells Claude to check this list before proposing a new tag.
+- **Daily notes folder follows Obsidian.** When the daily notes setting points at a folder that isn't in your vault, the folder from Obsidian's own Daily notes settings is used instead.
+
 ## 0.1.0
 
 The first version of Promise Keeper: the vault rules of the obsidian-vault plugin and the Chief of Staff working style, merged into one plugin built around promises you can check.

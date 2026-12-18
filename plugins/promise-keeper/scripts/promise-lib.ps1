@@ -9,6 +9,7 @@ $script:PkCadences = @('daily', 'weekly', 'event', 'on-demand')
 $script:PkClassRank = @{ personal = 0; team = 1; public = 2 }
 $script:PkDefaultPersonalTags = @('area/health', 'area/family', 'area/home', 'area/finance', 'private', 'personal')
 $script:PkUtf8 = New-Object System.Text.UTF8Encoding($false)
+. (Join-Path $PSScriptRoot 'vault-schema.ps1')
 
 # ---- Small helpers ----------------------------------------------------------
 

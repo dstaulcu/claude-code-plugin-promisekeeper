@@ -1,6 +1,6 @@
 # Tags
 
-Every tag is `<facet>/<name>`, lowercase and hyphenated. The vocabulary comes from a shared tag registry (a GitHub repo of one Markdown note per tag plus a `registry.json` manifest), imported into the vault's `Tags/` folder by the Tag Registry Client plugin.
+Every tag is `<facet>/<name>`, lowercase and hyphenated. The vocabulary comes from a shared tag registry (a GitHub repo of one Markdown note per tag plus a `registry.json` manifest), imported into the vault's `Tags/` folder by the Tag Registry Client plugin: core tags under `Tags/core/<facet>/`, each subscribed team's under `Tags/<team>/<facet>/`. Local tags (proposed ones, and pages the user made) sit beside them, usually under `Tags/_local/`.
 
 ## Facets
 
@@ -17,7 +17,7 @@ The registry's facet list is authoritative and can grow. Check `Tags/core/facets
 
 ## Choosing tags
 
-1. Look for an existing tag first: list `Tags/**/<facet>/` in the vault and match by meaning, not just spelling. Prefer a broader existing tag over a new narrow one.
+1. Look for an existing tag first. Run the engine's `tags` command (the SessionStart context gives the command line): it walks the whole tags folder, every level, so core registry tags, every team folder the Tag Registry Client imported, deeper folders and local pages are all listed, once each, with where each came from. Add `-IncludeNotes` to also see tags written in notes that have no page. If the engine cannot run, list every `.md` under the tags folder recursively, not just `Tags/<facet>/`. Match by meaning, not just spelling, and prefer a broader existing tag over a new narrow one. A team tag is as good as a core one.
 2. Give each entry the tags that let it be found later: usually one `area/`, plus `project/` when it belongs to a project, plus `tool/` or `with/` when they matter.
 3. In daily notes and to-dos, tags go inline at the end of the line: `#area/work #project/example-project`. In frontmatter, list them without `#`.
 4. Tags that are not facet tags have special jobs and are fine where they fit: `#waiting`, `#important`, `#wip`, `#review` (Task Board columns, see [tasks](tasks.md)), and `#taskNote` (Task Board's own marker).

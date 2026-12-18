@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A Claude Code plugin (`promise-keeper`, display name Promise Keeper) that is also its own marketplace (`promise-keeper`, in `.claude-plugin/marketplace.json`). There is no build step. The plugin lives in `plugins/promise-keeper/`: skills (Markdown rules), a promise engine (`scripts/promise-lib.ps1` + `scripts/promises.ps1`), two hooks and the opt-in Chief of Staff bundle (`bundles/chief-of-staff/`). User docs: `README.md` (users, then administrators, then developers) and `docs/`. Requirements and their traceability: `docs/requirements.md`.
+A Claude Code plugin (`promise-keeper`, display name Promise Keeper) that is also its own marketplace (`promise-keeper`, in `.claude-plugin/marketplace.json`). There is no build step. The plugin lives in `plugins/promise-keeper/`: skills (Markdown rules), a promise engine (`scripts/promise-lib.ps1` + `scripts/promises.ps1`, with the read-only vault reader `scripts/vault-schema.ps1` for `discover` and `tags`), two hooks and the opt-in Chief of Staff bundle (`bundles/chief-of-staff/`). User docs: `README.md` (users, then administrators, then developers) and `docs/`. Requirements and their traceability: `docs/requirements.md`.
 
 ## Commands
 

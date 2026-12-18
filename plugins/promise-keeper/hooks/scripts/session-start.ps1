@@ -53,6 +53,14 @@ try {
     $lib = Import-PromiseLibrary
     if ($lib) {
         . $lib
+        # Tags: count every tag page under the tags folder, all levels (core, teams, local).
+        try {
+            $tagsRoot = Get-PkTagsRoot -Vault $vault -ProposedFolder $tagsFolder -NoScan
+            if ($tagsRoot) {
+                $c = Get-PkTagCounts (Get-PkTagIndex -Vault $vault -TagsRoot $tagsRoot -ProposedFolder $tagsFolder)
+                $lines += "Tag vocabulary: $($c.total) tags under $tagsRoot (core $($c.core), team $($c.team), local $($c.local)). Before you tag, list them with the engine's tags command (it walks every subfolder, so team and nested tags are included) and reuse one before proposing a new one."
+            }
+        } catch { }
         $configPath = Get-PluginOption -Key 'promises_file'
         if ($configPath) { $configPath = [Environment]::ExpandEnvironmentVariables($configPath) } else { $configPath = Get-PkDefaultConfigPath $vault }
         $run = "powershell -NoProfile -ExecutionPolicy Bypass -File ""$cli"" -Config ""$configPath"""
@@ -80,7 +88,7 @@ try {
                 $lines += "Promises: the config at $configPath could not be read ($($_.Exception.Message)). Tell the user in one line; do not rewrite it."
             }
         } else {
-            $lines += "Promises: not set up yet. Once in this session, in one line, offer to set them up; on the user's yes run: $run -Vault ""$vault"" init"
+            $lines += "Promises: not set up yet. Once in this session, in one line, offer to set them up. On the user's yes, first run: $run -Vault ""$vault"" discover (read-only), tell them in a line or two what it found, ask only about what it lists as missing, then run: $run -Vault ""$vault"" init"
         }
     }
 

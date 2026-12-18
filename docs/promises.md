@@ -119,7 +119,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <plugin>\scripts\promises.ps
 
 | Command | Arguments |
 |---|---|
-| `init` | `-Vault <folder>` `[-DailyNotesFolder <name>]` |
+| `discover` | `-Vault <folder>` `[-Format markdown\|json]` (read-only: what the vault already has, settings that differ, what is missing) |
+| `init` | `-Vault <folder>` `[-DailyNotesFolder <name>]` (without it: the setting if that folder exists, else what `discover` finds) |
+| `tags` | `-Vault <folder>` `[-IncludeNotes]` `[-Format markdown\|json]` (every tag, every level of the tags folder, each with its source) |
 | `list`, `show` | `[-Id <id>]` |
 | `add` | `-File <promise.json>` |
 | `set-state` | `-Id` `-State` `[-Reason]` |

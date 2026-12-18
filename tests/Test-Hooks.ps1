@@ -59,6 +59,24 @@ try {
     Check 'session-start asks to log as you go' ($ctx -like '*as you go*')
     Check 'no promises yet: offers init' ($ctx -like '*Promises: not set up yet*' -and $ctx -like '* init*')
     Check 'no chores, digest or colleagues lines' ($ctx -notmatch '(?i)chore|digest|colleague|setup-vault')
+    Check 'no promises yet: discover the vault before init' ($ctx -like '* discover *')
+    Check 'no tags folder: no tag line' ($ctx -notlike '*Tag vocabulary*')
+
+    # Tag vocabulary: every level of the tags folder (core and team registry folders)
+    New-Item -ItemType Directory -Path (Join-Path $vault 'Tags\core\area'), (Join-Path $vault 'Tags\team-a\project') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $vault 'Tags\core\area\work.md'), "---`ntag: area/work`nglossary_hash: x`n---`n")
+    [IO.File]::WriteAllText((Join-Path $vault 'Tags\team-a\project\p.md'), "---`ntag: project/p`nglossary_hash: y`n---`n")
+    $ctx = Get-StartContext $root 's0t'
+    Check 'session-start counts tags at every level' ($ctx -like '*Tag vocabulary: 2 tags under Tags (core 1, team 1, local 0)*')
+
+    # Daily notes folder: when the setting's folder is not there, Obsidian's own setting is used
+    $v2 = Join-Path $root 'Obsidian Laid Out'
+    New-Item -ItemType Directory -Path (Join-Path $v2 '.obsidian'), (Join-Path $v2 'Journal') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $v2 '.obsidian\daily-notes.json'), '{"folder":"Journal"}')
+    $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = $v2
+    $ctx = Get-StartContext $root 's0d'
+    Check 'daily notes folder falls back to Obsidian''s own setting' ($ctx -like ('*' + (Join-Path $v2 'Journal') + '\' + $today + '.md*'))
+    $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = $vault
 
     # Set up promises, then SessionStart reports them
     $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $vault init

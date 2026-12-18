@@ -214,13 +214,72 @@ try {
     $m = [IO.File]::ReadAllText($old) | ConvertFrom-Json
     Check 'migrate brings an old config to the current schema' ($m.schemaVersion -eq 1 -and @($m.promises)[0].schemaVersion -eq 1 -and @($m.promises)[0].state -eq 'active' -and $m.bundles.'chief-of-staff'.enabled -eq $false)
 
+    # ---- Discovery on an already set-up vault (no setup questions) ----
+    $v3 = Join-Path $root 'Set Up Vault'
+    foreach ($d in @('.obsidian', 'Journal\Daily', 'Templates', 'Tags\core\area', 'Tags\core\tool', 'Tags\ops-team\project', 'Tags\ops-team\project\nested', 'Tags\_local\project', 'Tools\repo-a', 'Tools\repo-b', 'Notes')) {
+        New-Item -ItemType Directory -Path (Join-Path $v3 $d) -Force | Out-Null
+    }
+    function Write-Note([string]$Rel, [string]$Text) { [IO.File]::WriteAllText((Join-Path $v3 $Rel), $Text) }
+    Write-Note '.obsidian\daily-notes.json' '{"folder":"Journal/Daily","format":"YYYY-MM-DD","template":"Templates/Daily"}'
+    Write-Note '.obsidian\templates.json' '{"folder":"Templates"}'
+    Write-Note 'Journal\Daily\2026-03-01.md' "# 2026-03-01`n"
+    Write-Note 'Journal\Daily\2026-03-02.md' "# 2026-03-02`n"
+    Write-Note 'Templates\Daily.md' "### Completed`n"
+    Write-Note 'Tags\core\facets.md' "# Facets`n"
+    Write-Note 'Tags\core\area\work.md' "---`ntag: area/work`nglossary_hash: aaa`n---`n"
+    Write-Note 'Tags\core\tool\git.md' "---`ntag: tool/git`nglossary_hash: bbb`n---`n"
+    Write-Note 'Tags\ops-team\project\pipeline.md' "---`ntag: project/pipeline`nglossary_hash: ccc`n---`n"
+    Write-Note 'Tags\ops-team\project\nested\deep.md' "---`ntag: project/deep-one`nglossary_hash: ddd`n---`n"
+    Write-Note 'Tags\_local\project\side.md' "---`ntag: project/side`nstatus: proposed`nowner: local`n---`n"
+    Write-Note 'Tags\_local\project\dup.md' "---`ntag: area/work`nstatus: proposed`n---`n"
+    Write-Note 'Tools\Code Projects Index.md' "# Code Projects`n"
+    Write-Note 'Tools\repo-a\readme.md' "# a`n"
+    Write-Note 'Tools\repo-b\readme.md' "# b`n"
+    $fence = ([string][char]96) * 3
+    Write-Note 'Notes\idea.md' ("---`ntags: [area/home]`n---`nA thought #technique/note-taking and a #2 not-a-tag`n" + $fence + "`n#code/not-a-tag`n" + $fence + "`n")
+    $env:CLAUDE_PLUGIN_OPTION_PROPOSED_TAGS_FOLDER = 'Tags/_local'
+    $env:CLAUDE_PLUGIN_OPTION_TOOLS_FOLDER = 'Tools'
+    $disc = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 discover -Format json | Out-String) | ConvertFrom-Json
+    Check 'discover reads the daily notes folder from Obsidian''s settings' ($disc.dailyNotesFolder.value -eq 'Journal/Daily' -and $disc.dailyNotesFolder.source -eq 'obsidian-settings')
+    Check 'discover finds the templates folder and the daily template' ($disc.templatesFolder.value -eq 'Templates' -and $disc.dailyNoteTemplate.value -eq 'Templates/Daily')
+    Check 'discover finds the tags folder and the registry team' ($disc.tagsFolder.value -eq 'Tags' -and @($disc.registryTeams) -contains 'ops-team')
+    Check 'discover keeps a tools setting that matches the vault' ($disc.toolsFolder.value -eq 'Tools')
+    Check 'discover on a set-up vault leaves no gaps' (@($disc.gaps).Count -eq 0)
+    $discMd = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 discover | Out-String)
+    Check 'discover names the setting that differs from the vault' ($discMd -like '*daily_notes_folder = Journal/Daily*' -and $discMd -like '*no setup questions*')
+    $out3 = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 init | Out-String)
+    $c3 = [IO.File]::ReadAllText((Join-Path $v3 'Promises\promises.json')) | ConvertFrom-Json
+    Check 'init uses the discovered daily notes folder' (@($c3.promises)[0].folder -eq 'Journal/Daily' -and $out3 -like '*from what is in the vault*')
+    $empty = Join-Path $root 'Bare Vault'
+    New-Item -ItemType Directory -Path (Join-Path $empty 'Notes') -Force | Out-Null
+    $bare = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $empty discover -Format json | Out-String) | ConvertFrom-Json
+    Check 'discover lists what a bare vault is missing' (@($bare.gaps) -contains 'dailyNotesFolder' -and @($bare.gaps) -contains 'tagsFolder')
+
+    # ---- Tag index: every level, each tag once, with its source ----
+    $tj = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 tags -Format json | Out-String) | ConvertFrom-Json
+    $names = @($tj | ForEach-Object { $_.tag })
+    Check 'tags includes core tags' ($names -contains 'area/work' -and $names -contains 'tool/git')
+    Check 'tags includes team tags, with the team as source' ((@($tj | Where-Object { $_.tag -eq 'project/pipeline' })[0].sources -contains 'team:ops-team'))
+    Check 'tags walks deeper levels' ($names -contains 'project/deep-one')
+    Check 'tags includes local proposed tags' ((@($tj | Where-Object { $_.tag -eq 'project/side' })[0].sources -contains 'local'))
+    Check 'tags lists each tag once and merges sources' (@($tj | Where-Object { $_.tag -eq 'area/work' }).Count -eq 1 -and (@($tj | Where-Object { $_.tag -eq 'area/work' })[0].sources -contains 'core') -and (@($tj | Where-Object { $_.tag -eq 'area/work' })[0].sources -contains 'local'))
+    Check 'a note without a tag key is not a tag' ($names -notcontains 'core/facets')
+    Check 'tags leaves out tags only used in notes unless asked' ($names -notcontains 'technique/note-taking')
+    $tn = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 tags -IncludeNotes -Format json | Out-String) | ConvertFrom-Json
+    $nn = @($tn | ForEach-Object { $_.tag })
+    Check 'tags -IncludeNotes adds inline and frontmatter tags as used' ($nn -contains 'technique/note-taking' -and $nn -contains 'area/home')
+    Check 'tags -IncludeNotes skips code blocks' ($nn -notcontains 'code/not-a-tag')
+    $tmd = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $v3 tags | Out-String)
+    Check 'tags prints counts by source' ($tmd -like '*core 2, team 2, local 1*')
+    Remove-Item Env:\CLAUDE_PLUGIN_OPTION_PROPOSED_TAGS_FOLDER, Env:\CLAUDE_PLUGIN_OPTION_TOOLS_FOLDER -ErrorAction SilentlyContinue
+
     # ---- The ledger is append-only ----
     $lines = ((Get-Ledger) -split "`n") | Where-Object { $_ -match '^- \d{4}-' }
     Check 'every ledger line has time, event and id' (@($lines | Where-Object { $_ -notmatch '^- \S+ \| [a-z-]+ \| [a-z0-9-]+' }).Count -eq 0)
     Check 'the ledger keeps its earliest lines' ((Get-Ledger) -match '\| created \| daily-notes \|')
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:\PROMISE_KEEPER_USER, Env:\PROMISE_KEEPER_NOW -ErrorAction SilentlyContinue
+    Remove-Item Env:\PROMISE_KEEPER_USER, Env:\PROMISE_KEEPER_NOW, Env:\CLAUDE_PLUGIN_OPTION_PROPOSED_TAGS_FOLDER, Env:\CLAUDE_PLUGIN_OPTION_TOOLS_FOLDER -ErrorAction SilentlyContinue
 }
 
 if ($failures -gt 0) { Write-Host "$failures check(s) failed" -ForegroundColor Red; exit 1 }

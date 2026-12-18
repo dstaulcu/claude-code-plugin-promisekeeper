@@ -61,3 +61,11 @@ Promise Keeper was specified in a requirements draft dated 2026-12-17: one Claud
 - **Where team vaults live, who writes:** any folder listed in `promises.json` with `scope: team`; writes need the promisor's sign-off by default.
 - **"promise" as a Tag Registry facet:** not decided; the ledger is tagged `project/promise-keeper` and `type/ledger`.
 - **Not yet ported:** obsidian-vault's Node.js commands (chores, digest, grooming, archive, setup, colleagues, doctor).
+
+## From user sessions, Dec 17
+
+| Issue | Where it is handled | Checked by |
+|---|---|---|
+| Setup should read an existing vault's layout, pre-fill what matches and ask only about gaps | `discover` (`Find-PkVaultSchema`: Obsidian's own `.obsidian` settings first, then the folders and notes); `init` uses it; the `promises` skill asks only about what `discover` lists as missing | `Test-Promises.ps1` (set-up vault: no gaps; bare vault: gaps listed) |
+| Tag listing misses registry team tags and deeper levels | `tags` (`Get-PkTagIndex`): walks the whole tags folder recursively, one entry per tag with its sources (core, team:&lt;name&gt;, local, used); the SessionStart hook counts them; the tags reference uses it | `Test-Promises.ps1`, `Test-Hooks.ps1` |
+| A bootstrap that installs Promise Keeper and what it depends on | Not in this repo yet: drafted as an issue for the owner to build | n/a |

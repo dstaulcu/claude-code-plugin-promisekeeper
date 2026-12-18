@@ -36,7 +36,7 @@ You need Claude Code on **Windows** (Windows PowerShell 5.1, which every Windows
 
 2. **Point it at your notes.** When Claude Code asks, give your vault folder (the one that contains a `.obsidian` folder).
 
-3. **Make your first promise.** Start a session and type `/promise-keeper:promises init`. It writes `Promises/promises.json` with one promise, "keep today's daily note current", and starts the ledger.
+3. **Make your first promise.** Start a session and type `/promise-keeper:promises init`. Claude first reads how your vault is already laid out (daily notes, templates, tags, repo pages) and asks only about what it can't find; on a vault you already use, that is usually nothing. Then it writes `Promises/promises.json` with one promise, "keep today's daily note current", and starts the ledger.
 
 4. **Check it.** Do some work, then type `/promise-keeper:promises`. You get today's report: kept, due or missed, with a link to the note that proves it.
 
@@ -66,7 +66,7 @@ Claude: Missed promise: daily-notes for 2026-12-16 (Keep today's daily note curr
 | Command | What it does |
 |---|---|
 | `/promise-keeper:promises` | Today's promise report: kept, due, missed, at risk, with evidence links and 7- and 30-day kept rates. |
-| `/promise-keeper:promises init` | Sets up the promises file and the ledger with one promise (the daily note). |
+| `/promise-keeper:promises init` | Reads your vault's layout, asks only about gaps, then sets up the promises file and the ledger with one promise (the daily note). |
 | `/promise-keeper:promises add <what>` | Turns what you say into a promise contract, shows it, and adds it on your yes. |
 | `/promise-keeper:promises pause \| resume \| retire <id>` | Changes a promise's state. Retired is final; history stays. |
 | `/promise-keeper:promises renegotiate <id>` | Changes a promise's terms. The old terms stay in its history. |
@@ -175,6 +175,7 @@ plugins/promise-keeper/
   skills/log-session/                      /log-session
   skills/day-view/, skills/audience-draft/ the Chief of Staff bundle's skills
   scripts/promise-lib.ps1, promises.ps1    the promise engine and its command line
+  scripts/vault-schema.ps1                 reads the vault's layout and its tags (read-only)
   bundles/chief-of-staff/bundle.json       the bundle's promise templates
   config/promises.example.json             an example promises file
   hooks/                                   SessionStart and Stop hooks (Windows PowerShell 5.1)

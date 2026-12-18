@@ -5,7 +5,15 @@ so each one is checked, read back and recorded in the ledger.
   promises.ps1 [-Config <promises.json>] [-Vault <personal vault>] <command> [options]
 
 Commands
-  init                       Write Promises/promises.json and the ledger in the personal vault.
+  discover [-Format markdown|json]
+                             Read the vault's layout (daily notes, templates, tags, repo pages) and
+                             say what was found, which settings differ and what is missing. Read-only.
+  init                       Write Promises/promises.json and the ledger in the personal vault. The
+                             daily notes folder comes from -DailyNotesFolder, the plugin setting
+                             when that folder exists, or what discover finds.
+  tags [-IncludeNotes] [-Format markdown|json]
+                             Every tag the vault knows, deduplicated, each with its source (core,
+                             team:<name>, local, used): walks the whole tags folder recursively.
   list                       Every promise with its state.
   show -Id <id>              One promise, its terms and its history.
   add -File <entry.json>     Add a promise (validated: routing, definition of kept, dependencies).
@@ -46,7 +54,8 @@ param(
     [string]$Date = '',
     [ValidateSet('markdown', 'json', 'brief')][string]$Format = 'markdown',
     [string]$Name = '',
-    [string]$Action = ''
+    [string]$Action = '',
+    [switch]$IncludeNotes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,6 +92,47 @@ function Read-JsonFile([string]$Path) {
     return (ConvertTo-PkHashtable ([System.IO.File]::ReadAllText($Path, (New-Object System.Text.UTF8Encoding($false))) | ConvertFrom-Json))
 }
 
+function Resolve-VaultForScan {
+    $root = $Vault
+    if (-not $root) { $root = Get-VaultRoot }
+    if (-not $root -and $Config) { $root = Split-Path -Parent (Split-Path -Parent ([Environment]::ExpandEnvironmentVariables($Config))) }
+    if (-not $root) { Stop-Usage 'No vault: pass -Vault <folder>, or set the plugin''s vault_path.' }
+    $root = [Environment]::ExpandEnvironmentVariables($root)
+    if (-not (Test-Path -LiteralPath $root -PathType Container)) { Stop-Usage "No folder at '$root'." }
+    return (Resolve-Path -LiteralPath $root).ProviderPath.TrimEnd('\', '/')
+}
+
+# Settings as the user set them ('' when unset), for comparing with what the vault has.
+$setDaily = Get-PluginOption -Key 'daily_notes_folder'
+$setProposed = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
+$setTools = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
+
+try {
+    if ($Command -eq 'discover') {
+        $root = Resolve-VaultForScan
+        $schema = Find-PkVaultSchema $root $setDaily $setProposed $setTools
+        if ($Format -eq 'json') { Write-Output ($schema | ConvertTo-Json -Depth 6) }
+        else { foreach ($l in (Format-PkVaultSchema $schema $setDaily $setProposed $setTools)) { Write-Output $l } }
+        exit 0
+    }
+    if ($Command -eq 'tags') {
+        $root = Resolve-VaultForScan
+        $tags = Get-PkTagIndex -Vault $root -ProposedFolder $setProposed -IncludeNotes:$IncludeNotes
+        if ($Format -eq 'json') { Write-Output (ConvertTo-Json -InputObject @($tags) -Depth 5) }
+        else {
+            $c = Get-PkTagCounts $tags
+            Write-Output "$($c.total) tags: core $($c.core), team $($c.team), local $($c.local), used in notes without a page $($c.used)."
+            Write-Output ''
+            foreach ($l in (Format-PkTagIndex $tags)) { Write-Output $l }
+        }
+        exit 0
+    }
+}
+catch {
+    [Console]::Error.WriteLine($_.Exception.Message)
+    exit 1
+}
+
 $configPath = Resolve-ConfigPath
 
 try {
@@ -92,11 +142,17 @@ try {
         if (-not $root) { $root = Get-VaultRoot }
         if (-not $root) { $root = Split-Path -Parent (Split-Path -Parent $configPath) }
         $folder = $DailyNotesFolder
-        if (-not $folder) { $folder = Get-PluginOption -Key 'daily_notes_folder' -Default 'Daily Notes' }
+        $from = 'the -DailyNotesFolder you gave'
+        if (-not $folder -and $setDaily -and (Test-Path -LiteralPath (Resolve-VaultFolder -Vault $root -Folder $setDaily) -PathType Container)) { $folder = $setDaily; $from = 'the daily_notes_folder setting' }
+        if (-not $folder -and (Test-Path -LiteralPath $root -PathType Container)) {
+            $found = (Find-PkVaultSchema $root $setDaily $setProposed $setTools).dailyNotesFolder
+            if ($found.source -ne 'missing' -and $found.value) { $folder = $found.value; $from = "what is in the vault ($($found.evidence))" }
+        }
+        if (-not $folder) { $folder = 'Daily Notes'; $from = 'the default, since the vault has no daily notes yet' }
         $cfg = New-PkConfig -PersonalVault $root -DailyFolder $folder
         Save-PkConfig $cfg $configPath
         [void](Add-PkLedgerLine $cfg 'created' 'daily-notes' @{ by = (Get-PkUser $By); detail = 'state active (init)' })
-        Write-Output "Set up: $configPath, with one active promise (daily-notes) and the ledger at $($cfg.ledger)."
+        Write-Output "Set up: $configPath, with one active promise (daily-notes) and the ledger at $($cfg.ledger). Daily notes folder: $folder, from $from."
         exit 0
     }
 

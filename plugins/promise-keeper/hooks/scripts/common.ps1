@@ -58,9 +58,24 @@ function Resolve-VaultFolder {
 }
 
 function Get-DailyNotesFolder {
+    # The daily_notes_folder setting. When that folder is not in the vault (the setting was
+    # left at its default on a vault laid out differently), use the folder in Obsidian's own
+    # Daily notes settings (.obsidian/daily-notes.json) if it exists.
     param([string]$Vault)
     $folder = Get-PluginOption -Key 'daily_notes_folder' -Default 'Daily Notes'
-    return (Resolve-VaultFolder -Vault $Vault -Folder $folder)
+    $path = Resolve-VaultFolder -Vault $Vault -Folder $folder
+    if (Test-Path -LiteralPath $path -PathType Container) { return $path }
+    try {
+        $json = Join-Path (Join-Path $Vault '.obsidian') 'daily-notes.json'
+        if (Test-Path -LiteralPath $json -PathType Leaf) {
+            $obs = [string]((Get-Content -LiteralPath $json -Raw -Encoding UTF8 | ConvertFrom-Json).folder)
+            if ($obs) {
+                $alt = Resolve-VaultFolder -Vault $Vault -Folder $obs
+                if (Test-Path -LiteralPath $alt -PathType Container) { return $alt }
+            }
+        }
+    } catch { }
+    return $path
 }
 
 function Get-IsoWeekLabel {

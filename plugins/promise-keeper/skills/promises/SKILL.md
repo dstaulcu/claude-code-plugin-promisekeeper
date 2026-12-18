@@ -10,7 +10,7 @@ disable-model-invocation: true
 Load this plugin's `promise` skill first and follow it. Run the engine with the command line the SessionStart context gives. The user's arguments: $ARGUMENTS
 
 - **No arguments or `report`.** Run `report`. Answer with the result first: how many are kept, due and missed today, then any miss with its fix and any promise that is at risk or broken. Link the evidence notes. Keep it short; the user can ask for the full report.
-- **`init`.** Run `init -Vault "<vault>"`. It writes `Promises/promises.json` with one promise (keep the daily note current) and starts the ledger. Say what it set up.
+- **`init`.** First run `discover -Vault "<vault>"` (read-only). Tell the user in a line or two what it found, and ask only about what it lists as missing; on a vault that is already laid out it usually lists nothing, so ask nothing. If it names settings that differ from the vault, say they can change them in `/plugin` (pick promise-keeper). Then run `init -Vault "<vault>"`. It writes `Promises/promises.json` with one promise (keep the daily note current, in the daily notes folder it found) and starts the ledger. Say what it set up.
 - **`add <what>`.** Draft the contract from what they said and from the vault (who it is for, where it goes, when it is due, how we'll know it was kept). Show it in plain words. Add it only on their yes, or as `proposed` if they want to wait.
 - **`pause`, `resume`, `retire`.** `set-state` with a reason in their words.
 - **`renegotiate <id>`.** Ask what should change, write only those fields to a temp JSON file, and run `renegotiate`. Tell them the old terms are kept in the history.
