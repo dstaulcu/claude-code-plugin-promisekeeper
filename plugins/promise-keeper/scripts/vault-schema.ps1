@@ -30,11 +30,18 @@ function Get-PkVaultFiles {
 }
 
 function Get-PkVaultRelative {
+    # $Path relative to $Root, with forward slashes. File objects carry the long form of a
+    # path (.NET expands 8.3 names such as RUNNER~1), so the root is tried as given and in
+    # its full form.
     param([string]$Root, [string]$Path)
-    $r = $Root.TrimEnd('\', '/')
-    if ($Path.TrimEnd('\', '/').Length -eq $r.Length -and $Path.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) { return '' }
-    if ($Path.Length -gt $r.Length -and $Path.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) {
-        return $Path.Substring($r.Length).TrimStart('\', '/').Replace('\', '/')
+    $roots = @($Root.TrimEnd('\', '/'))
+    try { $roots += [System.IO.Path]::GetFullPath($Root).TrimEnd('\', '/') } catch { }
+    foreach ($r in $roots) {
+        if (-not $r) { continue }
+        if ($Path.TrimEnd('\', '/').Length -eq $r.Length -and $Path.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) { return '' }
+        if ($Path.Length -gt $r.Length -and $Path.StartsWith($r, [StringComparison]::OrdinalIgnoreCase) -and '\/'.Contains([string]$Path[$r.Length])) {
+            return $Path.Substring($r.Length).TrimStart('\', '/').Replace('\', '/')
+        }
     }
     return $Path.Replace('\', '/')
 }

@@ -25,7 +25,7 @@ Every promise in `promises.json` has:
 | `fix` | The one step that keeps it when it was missed. |
 | `dependsOn` | Promises it relies on; a miss upstream marks it at risk. |
 | `requiresSignoff` | When true (default for a shared vault or another promisee), each write needs the user's yes. |
-| `state` | `proposed`, `active`, `paused` or `retired`. Kept and missed are outcomes in the ledger, not states. |
+| `state` | `suggested`, `active`, `paused` or `archived` (older configs said `proposed` and `retired`; both still work). Kept and missed are outcomes in the ledger, not states. |
 | `history` | Every change of state or terms, with the old terms kept. |
 
 The ledger, `Promises/Promise Ledger.md`, is append-only. One line per event: time, event, id, vault, note link, a 12-character hash of what was written, and who. A kept line without a hash does not count.
@@ -42,14 +42,14 @@ When a task closes or a decision is made and an `event` promise covers it, run `
 
 ## Missed promises
 
-The SessionStart hook lists each open miss with its one-step fix. In your first reply, before anything else, tell the user in a line or two what was missed and offer the fix. Three misses in a row means the promise no longer fits: suggest renegotiating or retiring it rather than nagging.
+The SessionStart hook lists each open miss with its one-step fix. In your first reply, before anything else, tell the user in a line or two what was missed and offer the fix. Three misses in a row means the promise no longer fits: suggest renegotiating or archiving it rather than nagging.
 
 ## Making and changing promises
 
-- **New promise.** Draft the entry, show it to the user in plain words (what, for whom, when, how we'll know it was kept), and add it with `add -File <entry.json>` only on their yes. If they want to think about it, add it with `"state": "proposed"`; nothing is written for a proposed promise.
+- **New promise.** Draft the entry, show it to the user in plain words (what, for whom, when, how we'll know it was kept), and add it with `add -File <entry.json>` only on their yes. If they want to think about it, add it with `"state": "suggested"`; nothing is written for a suggested promise.
 - **Pause or resume.** `set-state -Id <id> -State paused|active -Reason "<why>"`.
 - **Renegotiate.** `renegotiate -Id <id> -File <changes.json> -Reason "<why>"` with only the changed fields. The old terms stay in the promise's history; never edit `promises.json` by hand to change terms.
-- **Retire.** `set-state -Id <id> -State retired`. A retired promise keeps its history and can't come back; add a new one instead.
+- **Archive.** `set-state -Id <id> -State archived`. An archived promise keeps its history and can't come back; add a new one instead.
 
 ## Privacy and routing
 

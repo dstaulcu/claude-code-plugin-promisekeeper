@@ -77,10 +77,10 @@ try {
                     $lines += 'In your first reply, before anything else and in a line or two, tell the user about these missed promises and offer the one-step fix; do not wait for them to ask:'
                     $lines += $brief
                 }
-                $proposed = @($rows | Where-Object { $_.State -eq 'proposed' } | ForEach-Object { $_.Id })
-                if ($proposed.Count -gt 0) { $lines += "Proposed promises waiting for the user's yes: $($proposed -join ', '). Nothing is written for them until the user says yes (then set-state -State active)." }
+                $suggested = @($rows | Where-Object { $_.State -eq 'suggested' } | ForEach-Object { $_.Id })
+                if ($suggested.Count -gt 0) { $lines += "Suggested promises waiting for the user's yes: $($suggested -join ', '). Nothing is written for them until the user says yes (then set-state -State active)." }
                 if (Test-PkBundleEnabled $cfg 'chief-of-staff') {
-                    $lines += 'Chief of Staff bundle: on. Draft for an audience with /promise-keeper:audience-draft and lay out the day with /promise-keeper:day-view when asked. Enrich what the user says from the vault; never replace it.'
+                    $lines += 'Chief of Staff bundle: on. Draft for an audience with /promise-keeper:audience-draft and lay out the day with /promise-keeper:morning-brief when asked. Enrich what the user says from the vault; never replace it.'
                 } else {
                     $lines += 'Chief of Staff bundle: off (the user can turn it on with /promise-keeper:promises bundle chief-of-staff on).'
                 }
@@ -106,15 +106,21 @@ try {
             'missing' {
                 $lines += "Git repo for this session: $slug. It has no Tools page in the vault yet. Once in this session, without interrupting the user's task, create $($repoPage.Page) from the repo's README as the vault skill's repo pages reference says, and add it to the Code Projects Index."
                 if ($linkLine) { $lines[-1] += " Put this link to the remote under the page's title: $linkLine" }
+                else { $lines[-1] += ' The repo has no hosted remote, so the page gets no repo link.' }
             }
             'stale' {
                 $lines += "Git repo for this session: $slug. Its Tools page $($repoPage.Page) was last updated $($repoPage.Updated), and the README changed on $($repoPage.Repo.ReadmeDate). Once in this session, refresh the page's summary from the README, keeping the user's own sections."
+                if ($repoPage.NeedsLink -and $linkLine) { $lines[-1] += " The page has no link to the remote yet: add $linkLine under its title at the same time." }
             }
             'namesake' {
                 $lines += "Git repo for this session: $slug. $($repoPage.Page) exists but names a different repo, so this repo has no Tools page. If the session changes the repo in a way worth noting, ask the user where its page should go."
             }
             default {
-                $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page); note repo changes worth noting there."
+                if ($repoPage.NeedsLink -and $linkLine) {
+                    $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page), and it has no link to the remote yet. Once in this session, without interrupting the user's task, add $linkLine under the page's title as the vault skill's repo pages reference says (a one-line edit), and note repo changes worth noting there."
+                } else {
+                    $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page); note repo changes worth noting there."
+                }
             }
         }
     }

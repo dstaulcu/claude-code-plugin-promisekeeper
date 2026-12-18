@@ -100,7 +100,7 @@ try {
 
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $cfgPath bundle -Name chief-of-staff -Action enable | Out-Null
     $ctx = Get-StartContext $root 's0d'
-    Check 'session-start says the bundle is on' ($ctx -like '*Chief of Staff bundle: on*audience-draft*day-view*')
+    Check 'session-start says the bundle is on' ($ctx -like '*Chief of Staff bundle: on*audience-draft*morning-brief*')
 
     # Stop: one edit is not enough
     $t1 = New-Transcript 's1'

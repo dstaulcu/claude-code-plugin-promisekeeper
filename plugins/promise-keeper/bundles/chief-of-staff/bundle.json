@@ -2,16 +2,16 @@
   "name": "chief-of-staff",
   "title": "Chief of Staff",
   "schemaVersion": 1,
-  "description": "Opt-in promises that turn Claude into a chief of staff for your vault: a day view each morning, follow-ups tracked from what you owe people, and a weekly look at what is slipping. Off until you turn it on.",
+  "description": "Opt-in promises that turn Claude into a chief of staff for your vault: a morning brief, follow-ups tracked from what you owe people, and a weekly look at what is slipping. Off until you turn it on.",
   "skills": [
     "audience-draft",
-    "day-view"
+    "morning-brief"
   ],
   "promises": [
     {
-      "id": "cos-day-view",
+      "id": "cos-morning-brief",
       "description": "Lay out the day each morning: calendar-free time, what is due, open misses and the three things that matter most.",
-      "knowledgeType": "day-view",
+      "knowledgeType": "morning-brief",
       "promisor": "Claude, for me",
       "promisee": "self",
       "class": "personal",
@@ -23,17 +23,17 @@
       "cadence": "daily",
       "events": [],
       "kept": {
-        "description": "Today's daily note has a Day view section with at least three lines.",
+        "description": "Today's daily note has a Morning brief section with at least three lines.",
         "check": {
           "path": "{daily}/{date}.md",
           "contains": [
-            "### Day view"
+            "### Morning brief"
           ],
           "minLines": 3
         }
       },
-      "template": "day-view",
-      "fix": "Run /promise-keeper:day-view and record the keep.",
+      "template": "morning-brief",
+      "fix": "Run /promise-keeper:morning-brief and record the keep.",
       "dependsOn": [
         "daily-notes"
       ],

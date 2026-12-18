@@ -15,18 +15,18 @@ Promise Keeper was specified in a requirements draft dated 2026-12-17: one Claud
 | R5 | Tags on every write | `skills/vault/references/tags.md` | |
 | R6 | One config of promise entries | `promises.json`, `Read-PkConfig`, `Test-PkPromiseEntry` | Promises: init, schema |
 | R7 | Many vaults, routing to more than one | `vaults` array, `promise.vaults[]`, `Invoke-PkVerify` and `Invoke-PkAppend` per vault | Promises |
-| R8 | `/promise` adds, lists, pauses, retires | `/promise-keeper:promises` and the `promise` skill; engine `add`, `list`, `set-state` | Promises: add, pause, retire |
+| R8 | `/promise` adds, lists, pauses, archives | `/promise-keeper:promises` and the `promise` skill; engine `add`, `list`, `set-state` | Promises: add, pause, archive |
 | R9 | Keep on each relevant event | `cadence`/`events`, `due`, the `promise` skill | Promises: due, keep |
 | R10 | Read back every write | `Invoke-PkKeep`, `Invoke-PkAppend` | Promises: forced write failure |
 | R11 | Promise report | `report` (markdown, json, brief) | Promises: report |
 | R12 | Bundle off until enabled | `bundles.chief-of-staff.enabled: false`; skills check status | Promises, Hooks: bundle off |
 | R13 | Draft for an audience | `skills/audience-draft/` | |
 | R14 | Say what came from the vault | `skills/audience-draft/` | |
-| R15 | Day view, follow-ups, slipping | `bundles/chief-of-staff/bundle.json`, `skills/day-view/` | Promises: bundle |
+| R15 | Morning brief, follow-ups, slipping | `bundles/chief-of-staff/bundle.json`, `skills/morning-brief/` | Promises: bundle |
 | 12a | Promisor and promisee | contract fields | Promises |
 | 12b | Testable definition of kept | `kept.check`, `Test-PkKeptCheck` | Promises: definition fails |
 | 12c | Cadence or trigger | `cadence`, `events`, `Get-PkPeriod` | Promises: health |
-| 12d | Lifecycle, logged with who and when | `state`, `history`, `Set-PkState`; kept/missed/broken/renegotiated derived from the ledger | Promises: pause, resume, retire |
+| 12d | Lifecycle, logged with who and when | `state`, `history`, `Set-PkState`; kept/missed/broken/renegotiated derived from the ledger | Promises: pause, resume, archive |
 | 12e | Evidence; no evidence, not kept | ledger `sha`; `Get-PkPeriodStatus` ignores kept lines without one | Promises: kept without evidence |
 | 12f | Append-only ledger | `Add-PkLedgerLine` | Promises: ledger append-only |
 | 12g | Misses in the next first reply, with a fix | SessionStart context, `Format-PkBrief`, `fix`; broken after 3 | Hooks, Promises |
@@ -57,7 +57,7 @@ Promise Keeper was specified in a requirements draft dated 2026-12-17: one Claud
 ## Open questions, as answered in 0.1.0
 
 - **Report command:** `/promise-keeper:promises` (no argument or `report`).
-- **Chief of Staff defaults:** day view, follow-ups, what's slipping.
+- **Chief of Staff defaults:** morning brief, follow-ups, what's slipping.
 - **Where team vaults live, who writes:** any folder listed in `promises.json` with `scope: team`; writes need the promisor's sign-off by default.
 - **"promise" as a Tag Registry facet:** not decided; the ledger is tagged `project/promise-keeper` and `type/ledger`.
 - **Not yet ported:** obsidian-vault's Node.js commands (chores, digest, grooming, archive, setup, colleagues, doctor).

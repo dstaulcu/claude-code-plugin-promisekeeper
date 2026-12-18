@@ -8,7 +8,7 @@
 | A promise shows missed though you wrote the note | The keep was never recorded, or the note fails the definition of kept (wrong path, missing heading, too few lines) | `/promise-keeper:promises` shows the reason; fix the note and record the keep. |
 | "Refused: ... personal ..." | A personal-class promise or personally tagged text bound for a team or public vault | Working as designed. Change the text or the promise's class. |
 | "Refused: ... -SignedOffBy ..." | The promise needs your yes before a shared write | Say yes when Claude asks. |
-| A promise reads "broken" | Missed three periods in a row | Renegotiate (change cadence or scope) or retire it. |
+| A promise reads "broken" | Missed three periods in a row | Renegotiate (change cadence or scope) or archive it. |
 | Chief of Staff commands do nothing | The bundle is off | `/promise-keeper:promises bundle chief-of-staff on`. |
 | Two nudges at the end of a session | obsidian-vault is still installed | See [Moving from obsidian-vault](migration.md). |
 | "running scripts is disabled on this system" | Execution policy | The hooks pass `-ExecutionPolicy Bypass`; if your organization blocks that, ask your administrator. |

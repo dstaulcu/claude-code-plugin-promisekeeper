@@ -3,8 +3,12 @@
 # Windows PowerShell 5.1 compatible. Keep this file ASCII-only: 5.1 reads BOM-less
 # scripts in the ANSI code page. No Node, no modules, works offline.
 
-$script:PkSchemaVersion = 1
-$script:PkStates = @('proposed', 'active', 'paused', 'retired')
+$script:PkSchemaVersion = 2
+$script:PkStates = @('suggested', 'active', 'paused', 'archived')
+# Names from schema 1, renamed in schema 2 to match Claude Duet's words. Old names are still
+# accepted on input and read from older configs and ledgers.
+$script:PkStateAliases = @{ proposed = 'suggested'; retired = 'archived' }
+$script:PkIdAliases = @{ 'cos-day-view' = 'cos-morning-brief' }
 $script:PkCadences = @('daily', 'weekly', 'event', 'on-demand')
 $script:PkClassRank = @{ personal = 0; team = 1; public = 2 }
 $script:PkDefaultPersonalTags = @('area/health', 'area/family', 'area/home', 'area/finance', 'private', 'personal')
@@ -174,6 +178,18 @@ function New-PkConfig {
     }
 }
 
+function Resolve-PkState {
+    param([string]$State)
+    if ($State -and $script:PkStateAliases.ContainsKey($State)) { return $script:PkStateAliases[$State] }
+    return $State
+}
+
+function Resolve-PkId {
+    param([string]$Id)
+    if ($Id -and $script:PkIdAliases.ContainsKey($Id)) { return $script:PkIdAliases[$Id] }
+    return $Id
+}
+
 function Set-PkPromiseDefaults {
     # Fills the fields a hand-written or older promise may lack, and stamps the schema version.
     param($Promise)
@@ -186,6 +202,11 @@ function Set-PkPromiseDefaults {
     if (-not $Promise.Contains('kept') -or $null -eq $Promise.kept) { $Promise.kept = [ordered]@{ description = ''; check = [ordered]@{} } }
     if (-not $Promise.kept.Contains('check') -or $null -eq $Promise.kept.check) { $Promise.kept.check = [ordered]@{} }
     if (-not $Promise.Contains('requiresSignoff')) { $Promise.requiresSignoff = $null }
+    $Promise.state = Resolve-PkState ([string]$Promise.state)
+    if ($Promise.Contains('id')) { $Promise.id = Resolve-PkId ([string]$Promise.id) }
+    $deps = @()
+    foreach ($d in (Get-PkList $Promise.dependsOn)) { $deps += (Resolve-PkId ([string]$d)) }
+    $Promise.dependsOn = $deps
     $Promise.schemaVersion = $script:PkSchemaVersion
 }
 
@@ -231,6 +252,7 @@ function Get-PkVault {
 
 function Get-PkPromise {
     param($Config, [string]$Id)
+    $Id = Resolve-PkId $Id
     foreach ($p in (Get-PkList $Config.promises)) { if ([string]$p.id -eq $Id) { return $p } }
     return $null
 }
@@ -320,7 +342,9 @@ function Add-PkLedgerLine {
     param($Config, [string]$Kind, [string]$Id, [hashtable]$Fields)
     $path = Get-PkLedgerPath $Config
     Initialize-PkLedger $path
-    $parts = @('- ' + (Format-PkTime (Get-PkNow)), $Kind, $Id)
+    # The parentheses matter: a comma binds tighter than +, so without them the time,
+    # event and id would join into one field.
+    $parts = @(('- ' + (Format-PkTime (Get-PkNow))), $Kind, $Id)
     foreach ($k in @('vault', 'note', 'sha', 'by', 'signoff', 'detail')) {
         if ($Fields -and $Fields.ContainsKey($k) -and [string]$Fields[$k] -ne '') { $parts += ($k + '=' + (ConvertTo-PkSafeField ([string]$Fields[$k]))) }
     }
@@ -343,7 +367,9 @@ function Read-PkLedger {
         $parts = $line.Substring(2) -split ' \| '
         if ($parts.Count -lt 3) { continue }
         try { $at = [datetimeoffset]::Parse($parts[0], [Globalization.CultureInfo]::InvariantCulture) } catch { continue }
-        $e = [ordered]@{ At = $at; Day = $parts[0].Substring(0, 10); Event = $parts[1].Trim(); Id = $parts[2].Trim() }
+        # Seq is the line's place in the ledger. Times are to the second, so two lines can share
+        # one; Seq keeps them in the order they were written.
+        $e = [ordered]@{ At = $at; Seq = $entries.Count; Day = $parts[0].Substring(0, 10); Event = $parts[1].Trim(); Id = (Resolve-PkId $parts[2].Trim()) }
         for ($i = 3; $i -lt $parts.Count; $i++) {
             $kv = $parts[$i]
             $eq = $kv.IndexOf('=')
@@ -391,12 +417,13 @@ function Set-PkState {
     param($Config, [string]$Id, [string]$State, [string]$By, [string]$Reason)
     $p = Get-PkPromise $Config $Id
     if (-not $p) { throw "No promise with id '$Id'." }
+    $State = Resolve-PkState $State
     if ($script:PkStates -notcontains $State) { throw "State must be one of: $($script:PkStates -join ', ')." }
-    if ([string]$p.state -eq 'retired' -and $State -ne 'retired') { throw "'$Id' is retired. Add a new promise instead of reviving it." }
+    if ([string]$p.state -eq 'archived' -and $State -ne 'archived') { throw "'$Id' is archived. Add a new promise instead of reviving it." }
     $old = [string]$p.state
     if ($old -eq $State) { return $p }
     $p.state = $State
-    $change = switch ($State) { 'active' { if ($old -eq 'paused') { 'resumed' } else { 'activated' } } 'paused' { 'paused' } 'retired' { 'retired' } default { $State } }
+    $change = switch ($State) { 'active' { if ($old -eq 'paused') { 'resumed' } else { 'activated' } } 'paused' { 'paused' } 'archived' { 'archived' } default { $State } }
     Add-PkHistory $p $change $By $Reason $null
     [void](Add-PkLedgerLine $Config $change $Id @{ by = (Get-PkUser $By); detail = (@("was $old", $Reason) | Where-Object { $_ }) -join '; ' })
     return $p
@@ -408,7 +435,7 @@ function Update-PkTerms {
     param($Config, [string]$Id, $Changes, [string]$By, [string]$Reason)
     $p = Get-PkPromise $Config $Id
     if (-not $p) { throw "No promise with id '$Id'." }
-    if ([string]$p.state -eq 'retired') { throw "'$Id' is retired." }
+    if ([string]$p.state -eq 'archived') { throw "'$Id' is archived." }
     $changes = ConvertTo-PkHashtable $Changes
     $protected = @('id', 'history', 'createdAt', 'schemaVersion', 'state')
     $old = [ordered]@{}
@@ -616,13 +643,13 @@ function Get-PkPeriodStatus {
     $mine = @($Entries | Where-Object {
             $_.Id -eq [string]$Promise.id -and
             ([datetime]$_.Day) -ge $Period.Start -and ([datetime]$_.Day) -le $Period.End })
-    $outcomes = @($mine | Where-Object { $_.Event -eq 'kept' -or $_.Event -eq 'missed' } | Sort-Object At)
+    $outcomes = @($mine | Where-Object { $_.Event -eq 'kept' -or $_.Event -eq 'missed' } | Sort-Object At, Seq)
     $created = $null
     if ([string]$Promise.createdAt) { try { $created = ([datetimeoffset]::Parse([string]$Promise.createdAt, [Globalization.CultureInfo]::InvariantCulture)).DateTime.Date } catch { } }
     if ($created -and $created -gt $Period.End) { return 'not due' }
     $cad = [string]$Promise.cadence
     if ($cad -eq 'event') {
-        $dues = @($mine | Where-Object { $_.Event -eq 'due' } | Sort-Object At)
+        $dues = @($mine | Where-Object { $_.Event -eq 'due' } | Sort-Object At, Seq)
         foreach ($d in $dues) {
             $after = @($outcomes | Where-Object { $_.At -ge $d.At })
             if (@($after | Where-Object { $_.Event -eq 'kept' -and $_.sha }).Count -gt 0) { continue }
@@ -699,7 +726,7 @@ function Get-PkReport {
         if ($state -eq 'active' -and ([string]$p.cadence -eq 'daily' -or [string]$p.cadence -eq 'weekly')) { $prevStatus = Get-PkPeriodStatus $p $entries $prevPeriod $today }
         $h7 = Get-PkHealth $p $entries $today 7
         $h30 = Get-PkHealth $p $entries $today 30
-        $lastKept = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha } | Sort-Object At | Select-Object -Last 1)
+        $lastKept = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha } | Sort-Object At, Seq | Select-Object -Last 1)
         $evidence = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha -and ([datetime]$_.Day) -ge $period.Start -and ([datetime]$_.Day) -le $period.End } | ForEach-Object { $_.note } | Select-Object -Unique)
         $streak = 0
         if ($state -eq 'active') { $streak = Get-PkConsecutiveMisses $p $entries $today }
@@ -738,7 +765,7 @@ function Get-PkReport {
 function Format-PkReport {
     param($Rows, [string]$Date)
     $lines = @("# Promise report for $Date", '')
-    $order = @('missed', 'due', 'kept', 'not due', 'proposed', 'paused', 'retired')
+    $order = @('missed', 'due', 'kept', 'not due', 'suggested', 'paused', 'archived')
     foreach ($s in $order) {
         $group = @($Rows | Where-Object { $_.Status -eq $s })
         if ($group.Count -eq 0) { continue }
