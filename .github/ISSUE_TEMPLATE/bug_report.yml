@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping. Please check [troubleshooting](https://github.com/dstaulcu/claude-code-plugin-promise-keeper/blob/main/docs/troubleshooting.md) first. **Do not paste note contents, tokens or other private details.**
+        Thanks for helping. Please check [troubleshooting](https://github.com/dstaulcu/claude-code-plugin-promisekeeper/blob/main/docs/troubleshooting.md) first. **Do not paste note contents, tokens or other private details.**
   - type: input
     id: version
     attributes:

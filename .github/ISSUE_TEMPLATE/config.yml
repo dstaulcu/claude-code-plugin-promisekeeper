@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Troubleshooting
-    url: https://github.com/dstaulcu/claude-code-plugin-promise-keeper/blob/main/docs/troubleshooting.md
+    url: https://github.com/dstaulcu/claude-code-plugin-promisekeeper/blob/main/docs/troubleshooting.md
     about: The usual causes when nothing seems to happen
   - name: Documentation
-    url: https://github.com/dstaulcu/claude-code-plugin-promise-keeper#readme
+    url: https://github.com/dstaulcu/claude-code-plugin-promisekeeper#readme
     about: Get started, commands and guides

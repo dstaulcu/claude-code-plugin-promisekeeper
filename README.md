@@ -30,7 +30,7 @@ You need Claude Code on **Windows** (Windows PowerShell 5.1, which every Windows
 1. **Install the plugin.** In a terminal:
 
    ```powershell
-   claude plugin marketplace add dstaulcu/claude-code-plugin-promise-keeper
+   claude plugin marketplace add dstaulcu/claude-code-plugin-promisekeeper
    claude plugin install promise-keeper@promise-keeper --scope user
    ```
 
@@ -88,7 +88,7 @@ Promise Keeper carries over its vault rules, daily notes, to-dos, tags and repo 
 ## Install, update, remove
 
 ```powershell
-claude plugin marketplace add dstaulcu/claude-code-plugin-promise-keeper
+claude plugin marketplace add dstaulcu/claude-code-plugin-promisekeeper
 claude plugin install promise-keeper@promise-keeper --scope user
 claude plugin marketplace update promise-keeper     # then restart Claude Code to update
 claude plugin uninstall promise-keeper@promise-keeper

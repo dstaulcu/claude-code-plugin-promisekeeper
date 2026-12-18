@@ -6,7 +6,7 @@
   "author": {
     "name": "promise-keeper contributors"
   },
-  "repository": "https://github.com/dstaulcu/claude-code-plugin-promise-keeper",
+  "repository": "https://github.com/dstaulcu/claude-code-plugin-promisekeeper",
   "keywords": [
     "obsidian",
     "promises",
