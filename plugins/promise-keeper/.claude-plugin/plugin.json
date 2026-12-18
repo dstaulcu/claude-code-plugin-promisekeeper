@@ -1,0 +1,77 @@
+{
+  "name": "promise-keeper",
+  "description": "Keeps the promises Claude makes about your Obsidian vault: each one has a testable definition of kept, an owner, a schedule, and a ledger entry with evidence every time it is kept or missed. Ships the vault rules (daily notes, to-dos, tags, repo pages, look in the vault first) and an opt-in Chief of Staff bundle for drafting to an audience and laying out the day.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": {
+    "name": "promise-keeper contributors"
+  },
+  "repository": "https://github.com/dstaulcu/claude-code-plugin-promisekeeper",
+  "keywords": [
+    "obsidian",
+    "promises",
+    "daily-notes",
+    "ledger",
+    "chief-of-staff",
+    "tags",
+    "tasks"
+  ],
+  "userConfig": {
+    "vault_path": {
+      "type": "directory",
+      "title": "Obsidian vault folder",
+      "description": "Full path to your personal vault's root folder (the one that holds .obsidian). Leave empty to turn the plugin's hooks off.",
+      "required": false,
+      "default": ""
+    },
+    "daily_notes_folder": {
+      "type": "string",
+      "title": "Daily notes folder",
+      "description": "Folder inside the vault that holds daily notes named YYYY-MM-DD.md. A path relative to the vault (Daily Notes) or a full path inside it both work.",
+      "required": false,
+      "default": "Daily Notes"
+    },
+    "proposed_tags_folder": {
+      "type": "string",
+      "title": "Folder for proposed tags",
+      "description": "Folder inside the vault where a session writes a proposed tag page, as <folder>/<facet>/<name>.md with status: proposed. A path relative to the vault (Tags/_local) or a full path inside it both work.",
+      "required": false,
+      "default": "Tags/_local"
+    },
+    "tools_folder": {
+      "type": "string",
+      "title": "Tools folder",
+      "description": "Folder inside the vault that holds a page per git repo, as <folder>/<repo-name>/readme.md, plus Code Projects Index.md. A path relative to the vault or a full path inside it both work.",
+      "required": false,
+      "default": "30-Resources/Tools"
+    },
+    "end_of_session_nudge": {
+      "type": "boolean",
+      "title": "Nudge to log work",
+      "description": "When on, Claude is asked once to log a session's work in today's daily note after it edits files or commits, and again after a long gap.",
+      "required": false,
+      "default": true
+    },
+    "repo_tool_pages": {
+      "type": "boolean",
+      "title": "Keep repo pages",
+      "description": "When on, each session is told whether its git repo has a Tools page in the vault, and is asked once to create it from the README, or refresh it when the README changed since the page was updated.",
+      "required": false,
+      "default": true
+    },
+    "promises_file": {
+      "type": "string",
+      "title": "Promises file",
+      "description": "Full path to promises.json. Leave empty to use Promises/promises.json in the vault above.",
+      "required": false,
+      "default": ""
+    },
+    "member_name": {
+      "type": "string",
+      "title": "Your name for attribution",
+      "description": "The name written with each keep in the ledger and with each write to a team vault. Leave empty to use your Windows user name.",
+      "required": false,
+      "default": ""
+    }
+  }
+}

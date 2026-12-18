@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work, or does something you did not expect
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Please check [troubleshooting](https://github.com/dstaulcu/claude-code-plugin-promisekeeper/blob/main/docs/troubleshooting.md) first. **Do not paste note contents, tokens or other private details.**
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: The version in `/plugin` (for example 0.1.0), and your Windows and PowerShell versions if you know them.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The command or situation, what you saw, what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from a fresh session if you can.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part?
+      options:
+        - Install or settings
+        - Session start or end-of-session nudge (hooks)
+        - Daily note logging or repo pages
+        - Promises (report, keep, ledger, add, renegotiate)
+        - Chief of Staff bundle
+        - Documentation
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Error text, a screenshot with private parts covered, what you already tried.

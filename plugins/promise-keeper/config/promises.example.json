@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "ledger": "Promises/Promise Ledger.md",
+  "personalTags": [
+    "area/health",
+    "area/family",
+    "area/home",
+    "area/finance",
+    "private",
+    "personal"
+  ],
+  "vaults": [
+    {
+      "name": "personal",
+      "path": "C:\\Users\\you\\Documents\\Vault",
+      "scope": "personal"
+    },
+    {
+      "name": "team",
+      "path": "C:\\Users\\you\\Documents\\Team Vault",
+      "scope": "team"
+    }
+  ],
+  "bundles": {
+    "chief-of-staff": {
+      "enabled": false
+    }
+  },
+  "promises": [
+    {
+      "schemaVersion": 1,
+      "id": "daily-notes",
+      "description": "Keep today's daily note current: log what each session did and decided, as it happens.",
+      "knowledgeType": "daily-log",
+      "promisor": "Claude, for me",
+      "promisee": "self",
+      "class": "personal",
+      "vaults": [
+        "personal"
+      ],
+      "folder": "Daily Notes",
+      "audience": "me",
+      "cadence": "daily",
+      "events": [
+        "task-closed",
+        "decision"
+      ],
+      "kept": {
+        "description": "Today's daily note exists and has a Completed section with at least one bullet.",
+        "check": {
+          "path": "Daily Notes/{date}.md",
+          "contains": [
+            "### "
+          ],
+          "minLines": 1
+        }
+      },
+      "template": "Past-tense bullets under the Completed heading, each ending in facet tags.",
+      "fix": "Add a Completed bullet for the work to today's daily note, then record the keep.",
+      "dependsOn": [],
+      "requiresSignoff": false,
+      "bundle": "",
+      "state": "active",
+      "createdAt": "",
+      "history": []
+    },
+    {
+      "schemaVersion": 1,
+      "id": "team-decisions",
+      "description": "Append each team decision the user makes in a session to the team vault's decision log, with attribution.",
+      "knowledgeType": "decision",
+      "promisor": "Claude, for me",
+      "promisee": "the team",
+      "class": "team",
+      "vaults": [
+        "team"
+      ],
+      "folder": "Decisions",
+      "audience": "the team",
+      "cadence": "event",
+      "events": [
+        "decision"
+      ],
+      "kept": {
+        "description": "Decisions/Decision Log.md gains a dated bullet for the decision, with who made it.",
+        "check": {
+          "path": "Decisions/Decision Log.md",
+          "contains": [
+            "- "
+          ],
+          "minLines": 1
+        }
+      },
+      "template": "- YYYY-MM-DD: <decision> (<who>, <why in one clause>)",
+      "fix": "Ask the user for a yes, then append the decision with the append command.",
+      "dependsOn": [],
+      "requiresSignoff": true,
+      "bundle": "",
+      "state": "proposed",
+      "createdAt": "",
+      "history": []
+    }
+  ]
+}

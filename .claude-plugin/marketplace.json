@@ -1,0 +1,16 @@
+{
+  "name": "promise-keeper",
+  "owner": {
+    "name": "promise-keeper contributors"
+  },
+  "metadata": {
+    "description": "Promise Keeper: a Claude Code plugin that keeps its promises about your Obsidian vault, and shows the evidence."
+  },
+  "plugins": [
+    {
+      "name": "promise-keeper",
+      "source": "./plugins/promise-keeper",
+      "description": "Keeps the promises Claude makes about your Obsidian vault: each one has a testable definition of kept, an owner, a schedule, and a ledger entry with evidence every time it is kept or missed. Ships the vault rules (daily notes, to-dos, tags, repo pages, look in the vault first) and an opt-in Chief of Staff bundle for drafting to an audience and laying out the day."
+    }
+  ]
+}
