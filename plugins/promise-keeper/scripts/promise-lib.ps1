@@ -345,7 +345,9 @@ function Read-PkLedger {
         $parts = $line.Substring(2) -split ' \| '
         if ($parts.Count -lt 3) { continue }
         try { $at = [datetimeoffset]::Parse($parts[0], [Globalization.CultureInfo]::InvariantCulture) } catch { continue }
-        $e = [ordered]@{ At = $at; Day = $parts[0].Substring(0, 10); Event = $parts[1].Trim(); Id = $parts[2].Trim() }
+        # Seq is the line's place in the ledger. Times are to the second, so two lines can share
+        # one; Seq keeps them in the order they were written.
+        $e = [ordered]@{ At = $at; Seq = $entries.Count; Day = $parts[0].Substring(0, 10); Event = $parts[1].Trim(); Id = $parts[2].Trim() }
         for ($i = 3; $i -lt $parts.Count; $i++) {
             $kv = $parts[$i]
             $eq = $kv.IndexOf('=')
@@ -618,13 +620,13 @@ function Get-PkPeriodStatus {
     $mine = @($Entries | Where-Object {
             $_.Id -eq [string]$Promise.id -and
             ([datetime]$_.Day) -ge $Period.Start -and ([datetime]$_.Day) -le $Period.End })
-    $outcomes = @($mine | Where-Object { $_.Event -eq 'kept' -or $_.Event -eq 'missed' } | Sort-Object At)
+    $outcomes = @($mine | Where-Object { $_.Event -eq 'kept' -or $_.Event -eq 'missed' } | Sort-Object At, Seq)
     $created = $null
     if ([string]$Promise.createdAt) { try { $created = ([datetimeoffset]::Parse([string]$Promise.createdAt, [Globalization.CultureInfo]::InvariantCulture)).DateTime.Date } catch { } }
     if ($created -and $created -gt $Period.End) { return 'not due' }
     $cad = [string]$Promise.cadence
     if ($cad -eq 'event') {
-        $dues = @($mine | Where-Object { $_.Event -eq 'due' } | Sort-Object At)
+        $dues = @($mine | Where-Object { $_.Event -eq 'due' } | Sort-Object At, Seq)
         foreach ($d in $dues) {
             $after = @($outcomes | Where-Object { $_.At -ge $d.At })
             if (@($after | Where-Object { $_.Event -eq 'kept' -and $_.sha }).Count -gt 0) { continue }
@@ -701,7 +703,7 @@ function Get-PkReport {
         if ($state -eq 'active' -and ([string]$p.cadence -eq 'daily' -or [string]$p.cadence -eq 'weekly')) { $prevStatus = Get-PkPeriodStatus $p $entries $prevPeriod $today }
         $h7 = Get-PkHealth $p $entries $today 7
         $h30 = Get-PkHealth $p $entries $today 30
-        $lastKept = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha } | Sort-Object At | Select-Object -Last 1)
+        $lastKept = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha } | Sort-Object At, Seq | Select-Object -Last 1)
         $evidence = @($entries | Where-Object { $_.Id -eq [string]$p.id -and $_.Event -eq 'kept' -and $_.sha -and ([datetime]$_.Day) -ge $period.Start -and ([datetime]$_.Day) -le $period.End } | ForEach-Object { $_.note } | Select-Object -Unique)
         $streak = 0
         if ($state -eq 'active') { $streak = Get-PkConsecutiveMisses $p $entries $today }

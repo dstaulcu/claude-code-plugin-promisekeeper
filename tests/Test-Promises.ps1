@@ -82,6 +82,7 @@ try {
     Check 'a note that fails the definition of kept is a miss' ($r.Code -eq 3 -and $r.Out -like '*fewer than*')
     [IO.File]::WriteAllText($note, "### Completed`n- Built the thing`n")
     [void](Invoke-Pk keep -Id daily-notes -Note "Daily Notes/$today.md")
+    Check 'a keep right after a miss counts as kept' ((Get-Row 'daily-notes').Status -eq 'kept')
 
     # ---- The vault boundary ----
     Check 'a note outside the vault is refused' ((Invoke-Pk keep -Id daily-notes -Note '..\outside.md').Code -eq 1)
