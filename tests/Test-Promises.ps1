@@ -31,7 +31,11 @@ function Invoke-Pk {
     # stderr as output here and let the checks judge it.
     $ErrorActionPreference = 'Continue'
     $out = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cli -Config $cfgPath @Rest 2>&1
-    return [pscustomobject]@{ Out = (($out | Out-String).Trim()); Code = $LASTEXITCODE }
+    $code = $LASTEXITCODE
+    # Stderr lines come back as error records; keep their plain text so a long message is not
+    # wrapped at the console width.
+    $lines = @($out | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ } })
+    return [pscustomobject]@{ Out = (($lines -join "`n").Trim()); Code = $code }
 }
 
 function Write-Json([string]$Name, $Object) {

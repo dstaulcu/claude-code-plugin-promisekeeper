@@ -320,7 +320,9 @@ function Add-PkLedgerLine {
     param($Config, [string]$Kind, [string]$Id, [hashtable]$Fields)
     $path = Get-PkLedgerPath $Config
     Initialize-PkLedger $path
-    $parts = @('- ' + (Format-PkTime (Get-PkNow)), $Kind, $Id)
+    # The parentheses matter: a comma binds tighter than +, so without them the time,
+    # event and id would join into one field.
+    $parts = @(('- ' + (Format-PkTime (Get-PkNow))), $Kind, $Id)
     foreach ($k in @('vault', 'note', 'sha', 'by', 'signoff', 'detail')) {
         if ($Fields -and $Fields.ContainsKey($k) -and [string]$Fields[$k] -ne '') { $parts += ($k + '=' + (ConvertTo-PkSafeField ([string]$Fields[$k]))) }
     }
