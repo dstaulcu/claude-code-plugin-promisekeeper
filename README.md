@@ -74,6 +74,7 @@ Claude: Missed promise: daily-notes for 2026-12-16 (Keep today's daily note curr
 | `/promise-keeper:promises bundle chief-of-staff on \| off` | Turns the Chief of Staff bundle on or off. |
 | `/promise-keeper:tasks` | Your tasks, ready for you first. Also adds, changes, moves and resolves them (`/promise-keeper:tasks add <what>`). |
 | `/promise-keeper:channels` | Your channels and groups. Also adds, archives and files them, and turns the board pages on (`/promise-keeper:channels board on`). |
+| `/promise-keeper:tasks page` | Opens your channels and tasks as a page in your browser, where you can add, move and resolve tasks. Tasks you add there for Claude are named at the next session start. |
 | `/promise-keeper:log-session [what to log]` | Logs this session in today's daily note now. |
 | `/promise-keeper:morning-brief` | Chief of Staff: lays out today in your daily note (bundle on only). |
 | `/promise-keeper:audience-draft <reader> <what>` | Chief of Staff: drafts an update shaped for one reader. You send it (bundle on only). |
@@ -115,7 +116,7 @@ Every setting: [docs/settings.md](docs/settings.md).
 |---|---|
 | **Reads** | The vault folders, `promises.json`, the ledger, the session transcript (Stop hook, to count edits and commits). |
 | **Writes** | Lines in daily notes and notes a promise names; `promises.json` (only through the engine, atomically); the ledger (append only). Nothing outside the vaults named in `promises.json`, nothing in hidden folders. |
-| **Sends** | Nothing. No network calls, no telemetry. |
+| **Sends** | Nothing. No network calls, no telemetry. The browser page (`serve`) listens on this computer only (127.0.0.1), needs a new key each run, and stops when you press Stop. |
 | **Off by default** | The Chief of Staff bundle. Promises you draft but don't confirm stay `suggested` and write nothing. |
 
 ## Team vaults
@@ -186,7 +187,7 @@ tests/Test-Promises.ps1, Test-Hooks.ps1    self-tests in throwaway vaults
 docs/                                      concepts, promises, settings, how it works, migration, requirements
 ```
 
-**Skills are the rules, scripts are the bookkeeping.** Everything is Windows PowerShell 5.1, ASCII-only, no Node, no network. Every hook error path exits 0, so a bug can never trap a session.
+**Skills are the rules, scripts are the bookkeeping.** Everything is Windows PowerShell 5.1, ASCII-only, no Node, no network (the optional browser page listens on 127.0.0.1 only). Every hook error path exits 0, so a bug can never trap a session.
 
 ## Test
 

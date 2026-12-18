@@ -143,6 +143,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <plugin>\scripts\promises.ps
 | `task-set` | `-Id <task-N or N>` `[-State working\|ready\|stopped\|resolved]` `[-Detail]` `[-WaitingOn]` `[-Due]` `[-Promise]` `[-Title]` |
 | `move` | `-Id <task or promise>` `-Channel` |
 | `board` | `[-Action enable\|disable]` `[-Date]` (writes Home, Tasks and one page per channel; enable keeps them rebuilt) |
+| `serve` | `[-Port <n>]` (default 8765) `[-NoOpen]` (a page in the browser for channels and tasks; 127.0.0.1 only, a new key each run, until Stop or Ctrl+C) |
 | `migrate` | (brings `promises.json` to the current schema) |
 
 All take `[-By <name>]`. Exit codes: 0 done, 1 usage or config problem, 2 refused (routing, privacy, sign-off), 3 missed.

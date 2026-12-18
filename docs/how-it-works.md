@@ -103,6 +103,30 @@ sequenceDiagram
 
 Tasks never leave the vault: they live in `promises.json`, every change is a ledger line, and the board pages (Home, Tasks, one per channel) are rebuilt from them. A board page you made yourself, with no `generated-by: promise-keeper` in its frontmatter, is left alone.
 
+## The browser page
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant B as Browser page
+    participant E as Promise engine (serve)
+    participant C as Claude Code
+    U->>C: /promise-keeper:tasks page
+    C->>E: serve (runs in the background)
+    E-->>U: http://127.0.0.1:8765/?key=...
+    U->>B: add "Fix the gate", for Claude
+    B->>E: task-add (with the key)
+    E->>E: same checks, promises.json, ledger line
+    Note over C: next session start
+    C->>E: read tasks
+    E-->>C: Working, for Claude: task-1 Fix the gate
+    C->>E: task-set -Id 1 -State ready
+    B->>E: refresh every few seconds
+    E-->>B: task-1 is ready for you
+```
+
+The page is a view on the same `promises.json`: every change goes through the engine functions the commands use, writes a ledger line and rebuilds the board pages if they are on. It listens on 127.0.0.1 only, answers only to the host names `127.0.0.1` and `localhost` on its port, and each API call must carry the key printed when it started (a new one each run). It stops when you press Stop on the page or Ctrl+C in its window.
+
 ## The end-of-session nudge
 
 ```mermaid

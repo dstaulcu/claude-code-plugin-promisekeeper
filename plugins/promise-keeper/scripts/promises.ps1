@@ -52,6 +52,10 @@ Groups, channels and tasks (organized the way Claude Duet does it)
   board [-Action enable|disable]
                              Write the board pages (Home, Tasks, one per channel) in the vault and
                              keep them rebuilt after each change. disable stops the rebuilding.
+  serve [-Port <n>] [-NoOpen]
+                             Open the board as a page in the browser: channels, tasks by state, add
+                             and move. Listens on this computer only (127.0.0.1, default port 8765)
+                             with a new key each run; runs until Stop on the page or Ctrl+C.
 
 Exit codes: 0 done, 1 usage or config problem, 2 refused (routing, privacy or sign-off), 3 missed.
 #>
@@ -82,6 +86,8 @@ param(
     [string]$Promise = '',
     [string]$Due = '',
     [string]$WaitingOn = '',
+    [int]$Port = 8765,
+    [switch]$NoOpen,
     [switch]$IncludeNotes
 )
 
@@ -368,6 +374,10 @@ try {
             $res = Write-PkBoard $cfg $Date
             foreach ($x in $res) { Write-Output ("{0}: {1}" -f $x.Result, $x.Page) }
             Write-Output "Board: [[$(([string]$cfg.board.folder).Trim('/'))/Home]]. It is rebuilt after each change to groups, channels or tasks."
+        }
+        'serve' {
+            . (Join-Path $PSScriptRoot 'web-lib.ps1')
+            Start-PkWebServer -ConfigPath $configPath -Port $Port -NoOpen:$NoOpen -PageFile (Join-Path (Join-Path $pluginRoot 'web') 'board.html')
         }
         'migrate' {
             Save-PkConfig $cfg $configPath

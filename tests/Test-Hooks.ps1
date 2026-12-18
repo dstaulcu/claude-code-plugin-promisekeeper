@@ -109,6 +109,7 @@ try {
     $ctx = Get-StartContext $root 's0e'
     Check 'session-start counts tasks by state' ($ctx -like '*Tasks: 1 ready for the user, 1 working, 0 stopped.*')
     Check 'session-start names the task ready for the user' ($ctx -like '*Ready for the user: task-1 Pick a paint color*Which grey?*' -and $ctx -like '*promise-keeper:tasks*')
+    Check 'session-start names the task waiting for Claude' ($ctx -like '*Working, for Claude: task-2 Fix the gate (Main)*')
 
     # Stop: one edit is not enough
     $t1 = New-Transcript 's1'

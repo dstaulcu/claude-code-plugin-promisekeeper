@@ -289,6 +289,81 @@ try {
     Check 'the board is rebuilt after each change' ([IO.File]::ReadAllText((Join-Path $boardDir 'Channels\house.md')) -like '*Call the roofer*')
     Check 'board -Action disable stops the rebuilding' ((Invoke-Pk board -Action disable).Code -eq 0 -and (Invoke-Pk task-add -Title 'Quiet task').Out -notlike '*Board updated*')
 
+    # ---- Local page (serve) ----
+    # Raw HTTP, so the checks can send any Host or Origin header.
+    function Invoke-Raw {
+        param([string]$Method, [string]$Path, [hashtable]$Headers = @{}, [string]$Body = '', [string]$HostName = '')
+        if (-not $HostName) { $HostName = "127.0.0.1:$port" }
+        $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', $port)
+        try {
+            $s = $c.GetStream()
+            $s.ReadTimeout = 15000
+            $b = [Text.Encoding]::UTF8.GetBytes($Body)
+            $req = "$Method $Path HTTP/1.1`r`nHost: $HostName`r`nContent-Length: $($b.Length)`r`nConnection: close`r`n"
+            foreach ($k in $Headers.Keys) { $req += "${k}: $($Headers[$k])`r`n" }
+            $h = [Text.Encoding]::ASCII.GetBytes($req + "`r`n")
+            $s.Write($h, 0, $h.Length)
+            $s.Write($b, 0, $b.Length)
+            $s.Flush()
+            $ms = New-Object IO.MemoryStream
+            $buf = New-Object byte[] 8192
+            while (($n = $s.Read($buf, 0, $buf.Length)) -gt 0) { $ms.Write($buf, 0, $n) }
+            $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
+            $i = $text.IndexOf("`r`n`r`n")
+            return [pscustomobject]@{ Code = [int](($text.Substring(0, $text.IndexOf("`r`n")) -split ' ')[1]); Head = $text.Substring(0, $i); Body = $text.Substring($i + 4) }
+        } finally { $c.Close() }
+    }
+    $port = 18000 + (Get-Random -Maximum 2000)
+    $srvOut = Join-Path $root 'serve-out.txt'
+    $srvErr = Join-Path $root 'serve-err.txt'
+    $srv = Start-Process powershell.exe -PassThru -NoNewWindow -RedirectStandardOutput $srvOut -RedirectStandardError $srvErr -ArgumentList @(
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$cli`"", '-Config', "`"$cfgPath`"", 'serve', '-Port', "$port", '-NoOpen')
+    try {
+        $key = ''
+        for ($i = 0; $i -lt 150 -and -not $key; $i++) {
+            Start-Sleep -Milliseconds 200
+            try {
+                $fs = [IO.File]::Open($srvOut, 'Open', 'Read', 'ReadWrite')
+                $text = (New-Object IO.StreamReader($fs)).ReadToEnd()
+                $fs.Close()
+                $m = [regex]::Match($text, 'http://127\.0\.0\.1:' + $port + '/\?key=([0-9a-f]{48})')
+                if ($m.Success) { $key = $m.Groups[1].Value }
+            } catch { }
+        }
+        Check 'serve prints a loopback address with a fresh key' ([bool]$key)
+        $auth = @{ 'X-PK-Token' = $key }
+        $r = Invoke-Raw GET '/'
+        Check 'serve gives the page, with a content policy' ($r.Code -eq 200 -and $r.Body -like '*<title>Promise Keeper</title>*' -and $r.Head -like "*Content-Security-Policy: default-src 'none'*")
+        Check 'the API refuses a call without the key' ((Invoke-Raw GET '/api/state').Code -eq 401)
+        Check 'the API refuses another host name (DNS rebinding)' ((Invoke-Raw GET '/api/state' $auth -HostName "evil.example:$port").Code -eq 403)
+        Check 'the API refuses another site as origin' ((Invoke-Raw GET '/api/state' @{ 'X-PK-Token' = $key; 'Origin' = 'http://evil.example' }).Code -eq 403)
+        $r = Invoke-Raw GET '/api/state' $auth
+        $st = $r.Body | ConvertFrom-Json
+        Check 'state lists channels and tasks from the promises file' ($r.Code -eq 200 -and (@($st.channels) | ForEach-Object { $_.id }) -contains 'house' -and (@($st.tasks) | ForEach-Object { $_.title }) -contains 'Call the roofer')
+        $r = Invoke-Raw POST '/api/task-add' $auth '{"title":"Water the plants","channel":"house","state":"working","note":"Front porch"}'
+        $newId = ''
+        if (($r.Body | ConvertFrom-Json).message -match 'Added (task-\d+)') { $newId = $Matches[1] }
+        $st = (Invoke-Raw GET '/api/state' $auth).Body | ConvertFrom-Json
+        $t = @($st.tasks) | Where-Object { $_.id -eq $newId }
+        Check 'the page adds a task through the engine' ($r.Code -eq 200 -and $t -and $t.state -eq 'working' -and $t.channel -eq 'house' -and (Get-Ledger) -match "\| task-added \| $newId \|")
+        $r = Invoke-Raw POST '/api/task-set' $auth ('{"id":"' + $newId + '","state":"ready","note":"Which pots?"}')
+        Check 'the page moves a task to ready for you' ($r.Code -eq 200 -and (((Invoke-Pk tasks -State ready -Format json).Out | ConvertFrom-Json) | Where-Object { $_.Id -eq $newId }).Note -eq 'Which pots?')
+        $r = Invoke-Raw POST '/api/task-add' $auth '{"channel":"house"}'
+        Check 'the page passes on the engine''s refusal' ($r.Code -eq 400 -and ($r.Body | ConvertFrom-Json).error -like '*needs a title*')
+        $r = Invoke-Raw POST '/api/channel-add' $auth '{"title":"Garden"}'
+        $r2 = Invoke-Raw POST '/api/move' $auth ('{"id":"' + $newId + '","channel":"garden"}')
+        Check 'the page adds a channel and moves a task to it' ($r.Code -eq 200 -and $r2.Code -eq 200 -and (((Invoke-Pk tasks -Channel garden -Format json).Out | ConvertFrom-Json) | ForEach-Object { $_.Id }) -contains $newId)
+        Check 'the page sees changes made by the command line' ((Invoke-Pk task-add -Title 'From a session').Code -eq 0 -and ((Invoke-Raw GET '/api/state' $auth).Body | ConvertFrom-Json).tasks.title -contains 'From a session')
+        $r = Invoke-Raw POST '/api/stop' $auth
+        Check 'Stop on the page ends the server' ($r.Code -eq 200 -and $srv.WaitForExit(15000))
+        $busy = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+        $busy.Start()
+        try { $r = Invoke-Pk serve -Port $port -NoOpen } finally { $busy.Stop() }
+        Check 'serve says when the port is in use' ($r.Code -eq 1 -and $r.Out -like "*Port $port is in use*")
+    } finally {
+        if ($srv -and -not $srv.HasExited) { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue }
+    }
+
     # ---- Discovery on an already set-up vault (no setup questions) ----
     $v3 = Join-Path $root 'Set Up Vault'
     foreach ($d in @('.obsidian', 'Journal\Daily', 'Templates', 'Tags\core\area', 'Tags\core\tool', 'Tags\ops-team\project', 'Tags\ops-team\project\nested', 'Tags\_local\project', 'Tools\repo-a', 'Tools\repo-b', 'Notes')) {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Your tasks in a browser page.** `/promise-keeper:tasks page` (or `promises.ps1 serve`) opens your channels and tasks in the browser, by state, with ready for you first. Add a task for Claude or for yourself, move it to another channel, or mark it ready, stopped or resolved. Tasks you add for Claude are named at the next session start, and Claude's changes show up on the page within seconds. The page runs on your computer only and stops when you press Stop.
 - **Tasks, channels and groups, like Claude Duet.** `/promise-keeper:tasks` keeps a tasks list in the same four states as Claude Duet (working, ready for you, stopped, resolved), ready for you first. `/promise-keeper:channels` files tasks and promises in channels (Main holds everything else) and channels in groups. Resolving a task that keeps an event promise makes that promise due. Each session start names the tasks ready for you.
 - **Board pages in your vault.** `/promise-keeper:channels board on` writes `Promises/Board/Home.md`, `Tasks.md` and one page per channel, and rebuilds them after each change. A page you made yourself is never overwritten.
 - **Schema 3.** `promises.json` gains `groups`, `channels`, `tasks` and `board`, and each promise a `channel`. Older files are read as before; `migrate` writes the new version.
