@@ -106,15 +106,21 @@ try {
             'missing' {
                 $lines += "Git repo for this session: $slug. It has no Tools page in the vault yet. Once in this session, without interrupting the user's task, create $($repoPage.Page) from the repo's README as the vault skill's repo pages reference says, and add it to the Code Projects Index."
                 if ($linkLine) { $lines[-1] += " Put this link to the remote under the page's title: $linkLine" }
+                else { $lines[-1] += ' The repo has no hosted remote, so the page gets no repo link.' }
             }
             'stale' {
                 $lines += "Git repo for this session: $slug. Its Tools page $($repoPage.Page) was last updated $($repoPage.Updated), and the README changed on $($repoPage.Repo.ReadmeDate). Once in this session, refresh the page's summary from the README, keeping the user's own sections."
+                if ($repoPage.NeedsLink -and $linkLine) { $lines[-1] += " The page has no link to the remote yet: add $linkLine under its title at the same time." }
             }
             'namesake' {
                 $lines += "Git repo for this session: $slug. $($repoPage.Page) exists but names a different repo, so this repo has no Tools page. If the session changes the repo in a way worth noting, ask the user where its page should go."
             }
             default {
-                $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page); note repo changes worth noting there."
+                if ($repoPage.NeedsLink -and $linkLine) {
+                    $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page), and it has no link to the remote yet. Once in this session, without interrupting the user's task, add $linkLine under the page's title as the vault skill's repo pages reference says (a one-line edit), and note repo changes worth noting there."
+                } else {
+                    $lines += "Git repo for this session: $slug. Its Tools page is $($repoPage.Page); note repo changes worth noting there."
+                }
             }
         }
     }
