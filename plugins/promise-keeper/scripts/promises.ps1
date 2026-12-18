@@ -17,7 +17,7 @@ Commands
   list                       Every promise with its state.
   show -Id <id>              One promise, its terms and its history.
   add -File <entry.json>     Add a promise (validated: routing, definition of kept, dependencies).
-  set-state -Id <id> -State <active|paused|retired|proposed> [-Reason <text>]
+  set-state -Id <id> -State <active|paused|archived|suggested> [-Reason <text>]
   renegotiate -Id <id> -File <changes.json> [-Reason <text>]
                              Change terms; the old terms stay in the promise's history.
   due -Id <id> [-Detail <text>]

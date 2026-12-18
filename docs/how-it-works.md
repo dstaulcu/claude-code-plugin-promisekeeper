@@ -71,14 +71,14 @@ sequenceDiagram
     participant E as Promise engine
     U->>C: /promise-keeper:promises bundle chief-of-staff on
     C->>E: bundle -Name chief-of-staff -Action enable
-    E->>E: add cos-day-view, cos-follow-ups, cos-slipping (or resume them)
+    E->>E: add cos-morning-brief, cos-follow-ups, cos-slipping (or resume them)
     E-->>C: Bundle on. Added: ...
     U->>C: ... later: bundle chief-of-staff off
     C->>E: bundle -Action disable
     E->>E: pause the bundle's promises, keep their history
 ```
 
-With the bundle off, `day-view` and `audience-draft` stop at their first step and the session context says the bundle is off.
+With the bundle off, `morning-brief` and `audience-draft` stop at their first step and the session context says the bundle is off.
 
 ## The end-of-session nudge
 

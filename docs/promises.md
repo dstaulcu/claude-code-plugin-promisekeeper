@@ -48,7 +48,7 @@ A promise is one entry in the `promises` array of `promises.json`:
 | `dependsOn` | Ids of promises this one relies on. |
 | `requiresSignoff` | `true`, `false`, or `null` for the default (below). |
 | `bundle` | Set for promises a bundle added. |
-| `state` | `proposed`, `active`, `paused`, `retired`. |
+| `state` | `suggested`, `active`, `paused`, `archived`. Schema 1 said `proposed` and `retired`; those are read as the new names. |
 | `history`, `createdAt` | Written by the engine: every change of state or terms, with who and when. |
 
 ### The definition of kept
@@ -78,7 +78,7 @@ For shared vaults Claude uses `append` instead: the engine checks routing and pr
 - 2026-12-17T09:14:03-05:00 | kept | daily-notes | vault=personal | note=[[Daily Notes/2026-12-17]] | sha=3f9a1c0b7e22 | by=Pat
 ```
 
-Empty fields are left out. Events: `kept`, `missed`, `due`, `created`, `activated`, `paused`, `resumed`, `retired`, `renegotiated`, `bundle-enabled`, `bundle-disabled`. A `kept` line without a `sha` counts as missed. Never edit the ledger by hand; add a line with the engine instead.
+Empty fields are left out. Events: `kept`, `missed`, `due`, `created`, `activated`, `paused`, `resumed`, `archived` (`retired` in older ledgers), `renegotiated`, `bundle-enabled`, `bundle-disabled`. A `kept` line without a `sha` counts as missed. Never edit the ledger by hand; add a line with the engine instead.
 
 ## Status, health and misses
 
@@ -105,9 +105,9 @@ A miss stays open until a later keep. The SessionStart hook passes open misses t
 
 ## Changing a promise
 
-- `set-state -Id x -State paused|active|retired -Reason "..."`. Retired is final.
+- `set-state -Id x -State paused|active|archived -Reason "..."`. Archived is final.
 - `renegotiate -Id x -File changes.json -Reason "..."`: change any terms except the id, state and history. The old terms go into `history`.
-- Proposed promises write nothing until made active.
+- Suggested promises write nothing until made active.
 
 ## The engine
 
@@ -143,8 +143,8 @@ A bundle is a folder under `plugins/promise-keeper/bundles/` with a `bundle.json
 
 | Promise | Cadence | Kept when |
 |---|---|---|
-| `cos-day-view` | daily | Today's note has a `### Day view` section of 3 or more lines. |
+| `cos-morning-brief` | daily | Today's note has a `### Morning brief` section of 3 or more lines. |
 | `cos-follow-ups` | on a commitment made | `Promises/Follow-ups.md` has an open `- [ ]` follow-up. |
 | `cos-slipping` | weekly | `Promises/Weekly/<week>.md` has a `## Slipping` section. |
 
-Its skills, `day-view` and `audience-draft`, check that the bundle is on before they do anything.
+Its skills, `morning-brief` and `audience-draft`, check that the bundle is on before they do anything.

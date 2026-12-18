@@ -26,16 +26,28 @@ The first promise is "keep today's daily note current". `/promise-keeper:promise
 
 The report reads the ledger and says, for each active promise, whether this period's promise is kept, due, missed or not due. It also gives each promise a kept rate over the last 7 and 30 days, its last keep, its open misses, and flags:
 
-- **broken**: missed three periods in a row (time to renegotiate or retire it);
+- **broken**: missed three periods in a row (time to renegotiate or archive it);
 - **at risk**: something it depends on is missed or broken.
 
 ## Lifecycle
 
-A promise is **proposed** (drafted, writes nothing), **active**, **paused** or **retired** (final). Kept and missed are what happens to it each period; renegotiated is a change of terms with the old terms kept in its history. Every change records who and when.
+A promise is **suggested** (drafted, writes nothing), **active**, **paused** or **archived** (final). Kept and missed are what happens to it each period; renegotiated is a change of terms with the old terms kept in its history. Every change records who and when.
 
 ## Bundle
 
-A named set of promise templates and skills you opt into. Chief of Staff is the first: a daily day view, a follow-ups list and a weekly "what's slipping" note, plus drafting for a named reader. Turning it off pauses its promises and keeps their history.
+A named set of promise templates and skills you opt into. Chief of Staff is the first: a daily morning brief, a follow-ups list and a weekly "what's slipping" note, plus drafting for a named reader. Turning it off pauses its promises and keeps their history.
+
+## In Claude Duet's words
+
+Promise Keeper uses Claude Duet's names where the two mean the same thing, so moving between them needs no translation:
+
+| Claude Duet | Promise Keeper |
+|---|---|
+| Suggested task (waits for your yes) | **suggested** promise (was `proposed`) |
+| Archived (put away, history kept) | **archived** promise (was `retired`) |
+| Morning brief | the Chief of Staff **morning brief** (was "day view": `cos-morning-brief`, `/promise-keeper:morning-brief`) |
+
+Groups, channels and a tasks list have no counterpart yet; they are the feature request in issue 2. Older configs and ledgers keep working: `migrate` rewrites the config with the new names, and old names in the ledger are read as the new ones.
 
 ## Team vault
 

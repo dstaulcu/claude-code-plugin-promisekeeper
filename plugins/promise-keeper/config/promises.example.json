@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "ledger": "Promises/Promise Ledger.md",
   "personalTags": [
     "area/health",
@@ -28,7 +28,7 @@
   },
   "promises": [
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "id": "daily-notes",
       "description": "Keep today's daily note current: log what each session did and decided, as it happens.",
       "knowledgeType": "daily-log",
@@ -65,7 +65,7 @@
       "history": []
     },
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "id": "team-decisions",
       "description": "Append each team decision the user makes in a session to the team vault's decision log, with attribution.",
       "knowledgeType": "decision",
@@ -96,7 +96,7 @@
       "dependsOn": [],
       "requiresSignoff": true,
       "bundle": "",
-      "state": "proposed",
+      "state": "suggested",
       "createdAt": "",
       "history": []
     }

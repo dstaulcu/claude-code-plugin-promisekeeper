@@ -68,11 +68,11 @@ Claude: Missed promise: daily-notes for 2026-12-16 (Keep today's daily note curr
 | `/promise-keeper:promises` | Today's promise report: kept, due, missed, at risk, with evidence links and 7- and 30-day kept rates. |
 | `/promise-keeper:promises init` | Reads your vault's layout, asks only about gaps, then sets up the promises file and the ledger with one promise (the daily note). |
 | `/promise-keeper:promises add <what>` | Turns what you say into a promise contract, shows it, and adds it on your yes. |
-| `/promise-keeper:promises pause \| resume \| retire <id>` | Changes a promise's state. Retired is final; history stays. |
+| `/promise-keeper:promises pause \| resume \| archive <id>` | Changes a promise's state. Archived is final; history stays. |
 | `/promise-keeper:promises renegotiate <id>` | Changes a promise's terms. The old terms stay in its history. |
 | `/promise-keeper:promises bundle chief-of-staff on \| off` | Turns the Chief of Staff bundle on or off. |
 | `/promise-keeper:log-session [what to log]` | Logs this session in today's daily note now. |
-| `/promise-keeper:day-view` | Chief of Staff: lays out today in your daily note (bundle on only). |
+| `/promise-keeper:morning-brief` | Chief of Staff: lays out today in your daily note (bundle on only). |
 | `/promise-keeper:audience-draft <reader> <what>` | Chief of Staff: drafts an update shaped for one reader. You send it (bundle on only). |
 
 You can also just say it: "promise me you'll keep the team tool catalog up to date", "how are my promises going?", "make that a thing".
@@ -113,7 +113,7 @@ Every setting: [docs/settings.md](docs/settings.md).
 | **Reads** | The vault folders, `promises.json`, the ledger, the session transcript (Stop hook, to count edits and commits). |
 | **Writes** | Lines in daily notes and notes a promise names; `promises.json` (only through the engine, atomically); the ledger (append only). Nothing outside the vaults named in `promises.json`, nothing in hidden folders. |
 | **Sends** | Nothing. No network calls, no telemetry. |
-| **Off by default** | The Chief of Staff bundle. Promises you draft but don't confirm stay `proposed` and write nothing. |
+| **Off by default** | The Chief of Staff bundle. Promises you draft but don't confirm stay `suggested` and write nothing. |
 
 ## Team vaults
 
@@ -173,7 +173,7 @@ plugins/promise-keeper/
   skills/promise/                          the promise contract and how to keep one
   skills/promises/                         /promises: report, init, add, pause, renegotiate, bundle
   skills/log-session/                      /log-session
-  skills/day-view/, skills/audience-draft/ the Chief of Staff bundle's skills
+  skills/morning-brief/, skills/audience-draft/ the Chief of Staff bundle's skills
   scripts/promise-lib.ps1, promises.ps1    the promise engine and its command line
   scripts/vault-schema.ps1                 reads the vault's layout and its tags (read-only)
   bundles/chief-of-staff/bundle.json       the bundle's promise templates

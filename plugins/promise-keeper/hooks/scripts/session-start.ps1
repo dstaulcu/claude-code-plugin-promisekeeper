@@ -77,10 +77,10 @@ try {
                     $lines += 'In your first reply, before anything else and in a line or two, tell the user about these missed promises and offer the one-step fix; do not wait for them to ask:'
                     $lines += $brief
                 }
-                $proposed = @($rows | Where-Object { $_.State -eq 'proposed' } | ForEach-Object { $_.Id })
-                if ($proposed.Count -gt 0) { $lines += "Proposed promises waiting for the user's yes: $($proposed -join ', '). Nothing is written for them until the user says yes (then set-state -State active)." }
+                $suggested = @($rows | Where-Object { $_.State -eq 'suggested' } | ForEach-Object { $_.Id })
+                if ($suggested.Count -gt 0) { $lines += "Suggested promises waiting for the user's yes: $($suggested -join ', '). Nothing is written for them until the user says yes (then set-state -State active)." }
                 if (Test-PkBundleEnabled $cfg 'chief-of-staff') {
-                    $lines += 'Chief of Staff bundle: on. Draft for an audience with /promise-keeper:audience-draft and lay out the day with /promise-keeper:day-view when asked. Enrich what the user says from the vault; never replace it.'
+                    $lines += 'Chief of Staff bundle: on. Draft for an audience with /promise-keeper:audience-draft and lay out the day with /promise-keeper:morning-brief when asked. Enrich what the user says from the vault; never replace it.'
                 } else {
                     $lines += 'Chief of Staff bundle: off (the user can turn it on with /promise-keeper:promises bundle chief-of-staff on).'
                 }

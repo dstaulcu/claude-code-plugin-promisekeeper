@@ -23,7 +23,7 @@ Created by `/promise-keeper:promises init`. Top-level fields:
 
 | Field | What it holds |
 |---|---|
-| `schemaVersion` | The file's schema version (1). |
+| `schemaVersion` | The file's schema version (2). `migrate` rewrites an older file at this version. |
 | `ledger` | Path of the ledger in the personal vault. Default `Promises/Promise Ledger.md`. |
 | `personalTags` | Tags that mark text as personal; it is never sent to a team or public vault. Default: `area/health`, `area/family`, `area/home`, `area/finance`, `private`, `personal`. |
 | `vaults` | `[{ "name", "path", "scope" }]`, scope `personal`, `team` or `public`. The vault named `personal` (else the first one listed) holds the ledger. |

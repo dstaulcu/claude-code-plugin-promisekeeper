@@ -55,7 +55,7 @@ try {
     Check 'init writes promises.json' (Test-Path -LiteralPath $cfgPath)
     Check 'init starts the ledger' (Test-Path -LiteralPath $ledger)
     $cfg = [IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json
-    Check 'config carries a schema version' ($cfg.schemaVersion -eq 1 -and @($cfg.promises)[0].schemaVersion -eq 1)
+    Check 'config carries a schema version' ($cfg.schemaVersion -eq 2 -and @($cfg.promises)[0].schemaVersion -eq 2)
     Check 'init adds the daily-notes promise, active' (@($cfg.promises)[0].id -eq 'daily-notes' -and @($cfg.promises)[0].state -eq 'active')
     Check 'init does it once' ((Invoke-Pk init).Out -like 'Already set up*')
     Check 'bundle is off by default' ((Invoke-Pk bundle -Name chief-of-staff -Action status).Out -like '*off*')
@@ -167,23 +167,24 @@ try {
     $badChange = Write-Json 'badchange.json' @{ id = 'other' }
     Check 'renegotiation cannot change the id' ((Invoke-Pk renegotiate -Id on-demand-check -File $badChange).Code -eq 1)
 
-    [void](Invoke-Pk set-state -Id on-demand-check -State retired)
-    Check 'a retired promise cannot come back' ((Invoke-Pk set-state -Id on-demand-check -State active).Code -eq 1)
+    $r = Invoke-Pk set-state -Id on-demand-check -State retired
+    Check 'the old state name retired archives the promise' ($r.Code -eq 0 -and (Get-Row 'on-demand-check').State -eq 'archived' -and (Get-Ledger) -match '\| archived \| on-demand-check \|')
+    Check 'an archived promise cannot come back' ((Invoke-Pk set-state -Id on-demand-check -State active).Code -eq 1)
 
-    $prop = Write-Json 'prop.json' @{ id = 'maybe-later'; description = 'An idea.'; cadence = 'daily'; state = 'proposed'; kept = @{ description = 'x' } }
+    $prop = Write-Json 'prop.json' @{ id = 'maybe-later'; description = 'An idea.'; cadence = 'daily'; state = 'suggested'; kept = @{ description = 'x' } }
     [void](Invoke-Pk add -File $prop)
-    Check 'a proposed promise writes nothing and is not due' ((Get-Row 'maybe-later').Status -eq 'proposed' -and (Invoke-Pk keep -Id maybe-later -Note "Daily Notes/$today.md").Code -eq 1)
+    Check 'a suggested promise writes nothing and is not due' ((Get-Row 'maybe-later').Status -eq 'suggested' -and (Invoke-Pk keep -Id maybe-later -Note "Daily Notes/$today.md").Code -eq 1)
 
     # ---- Bundle ----
     $r = Invoke-Pk bundle -Name chief-of-staff -Action enable
-    Check 'enabling the bundle adds its promises' ($r.Out -like '*cos-day-view*cos-follow-ups*cos-slipping*')
-    $day = (Invoke-Pk show -Id cos-day-view).Out | ConvertFrom-Json
+    Check 'enabling the bundle adds its promises' ($r.Out -like '*cos-morning-brief*cos-follow-ups*cos-slipping*')
+    $day = (Invoke-Pk show -Id cos-morning-brief).Out | ConvertFrom-Json
     Check 'bundle templates follow the daily notes folder' ($day.kept.check.path -eq 'Daily Notes/{date}.md')
-    Check 'a bundle promise that depends on a kept one is not at risk' (@((Get-Row 'cos-day-view').AtRisk).Count -eq 0)
+    Check 'a bundle promise that depends on a kept one is not at risk' (@((Get-Row 'cos-morning-brief').AtRisk).Count -eq 0)
     $r = Invoke-Pk bundle -Name chief-of-staff -Action disable
-    Check 'disabling the bundle pauses its promises' ((Get-Row 'cos-day-view').State -eq 'paused' -and (Invoke-Pk bundle -Name chief-of-staff -Action status).Out -like '*off*')
+    Check 'disabling the bundle pauses its promises' ((Get-Row 'cos-morning-brief').State -eq 'paused' -and (Invoke-Pk bundle -Name chief-of-staff -Action status).Out -like '*off*')
     $r = Invoke-Pk bundle -Name chief-of-staff -Action enable
-    Check 're-enabling resumes them without duplicates' ((Get-Row 'cos-day-view').State -eq 'active' -and @(((Invoke-Pk list).Out -split "`n") | Where-Object { $_ -like 'cos-day-view*' }).Count -eq 1)
+    Check 're-enabling resumes them without duplicates' ((Get-Row 'cos-morning-brief').State -eq 'active' -and @(((Invoke-Pk list).Out -split "`n") | Where-Object { $_ -like 'cos-morning-brief*' }).Count -eq 1)
 
     # ---- Periods, health, broken and at risk (fixed clock) ----
     $vault2 = Join-Path $root 'Vault Two'
@@ -203,7 +204,7 @@ try {
     Check 'missed days count against health' ($dn.Rate7 -eq 40 -and $dn.LastKept -eq '2026-03-03')
     Check 'three misses in a row is broken' ($dn.Broken -eq $true -and $dn.MissStreak -eq 3)
     Check 'yesterday''s miss stays open today' ($dn.PrevStatus -eq 'missed' -and $dn.Status -eq 'due')
-    $cdv = $rows | Where-Object { $_.Id -eq 'cos-day-view' }
+    $cdv = $rows | Where-Object { $_.Id -eq 'cos-morning-brief' }
     Check 'a promise that depends on a missed one is at risk' (@($cdv.AtRisk) -contains 'daily-notes')
     $brief = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $cfg2 report -Format brief | Out-String)
     Check 'the brief raises the miss with its fix' ($brief -like '*Missed promise: daily-notes for 2026-03-06*One step to fix:*')
@@ -219,10 +220,11 @@ try {
     # ---- Migration ----
     $old = Join-Path $root 'old\promises.json'
     New-Item -ItemType Directory -Path (Split-Path $old) -Force | Out-Null
-    [IO.File]::WriteAllText($old, (@{ vaults = @(@{ name = 'personal'; path = $vault2; scope = 'personal' }); promises = @(@{ id = 'legacy'; description = 'Old entry'; cadence = 'daily'; kept = @{ description = 'x' } }) } | ConvertTo-Json -Depth 8))
+    [IO.File]::WriteAllText($old, (@{ vaults = @(@{ name = 'personal'; path = $vault2; scope = 'personal' }); promises = @(@{ id = 'legacy'; description = 'Old entry'; cadence = 'daily'; kept = @{ description = 'x' } }, @{ id = 'old-idea'; description = 'Old idea'; cadence = 'daily'; state = 'proposed'; kept = @{ description = 'x' } }, @{ id = 'cos-day-view'; description = 'Old day view'; cadence = 'daily'; dependsOn = @('legacy'); kept = @{ description = 'x' } }) } | ConvertTo-Json -Depth 8))
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $old migrate | Out-Null
     $m = [IO.File]::ReadAllText($old) | ConvertFrom-Json
-    Check 'migrate brings an old config to the current schema' ($m.schemaVersion -eq 1 -and @($m.promises)[0].schemaVersion -eq 1 -and @($m.promises)[0].state -eq 'active' -and $m.bundles.'chief-of-staff'.enabled -eq $false)
+    Check 'migrate renames proposed to suggested and cos-day-view to cos-morning-brief' (@($m.promises)[1].state -eq 'suggested' -and @($m.promises)[2].id -eq 'cos-morning-brief' -and @(@($m.promises)[2].dependsOn) -contains 'legacy')
+    Check 'migrate brings an old config to the current schema' ($m.schemaVersion -eq 2 -and @($m.promises)[0].schemaVersion -eq 2 -and @($m.promises)[0].state -eq 'active' -and $m.bundles.'chief-of-staff'.enabled -eq $false)
 
     # ---- Discovery on an already set-up vault (no setup questions) ----
     $v3 = Join-Path $root 'Set Up Vault'
