@@ -101,6 +101,14 @@ try {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $cfgPath bundle -Name chief-of-staff -Action enable | Out-Null
     $ctx = Get-StartContext $root 's0d'
     Check 'session-start says the bundle is on' ($ctx -like '*Chief of Staff bundle: on*audience-draft*morning-brief*')
+    Check 'session-start says nothing about tasks when there are none' ($ctx -notlike '*Tasks:*')
+
+    # A task ready for the user is named at session start
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $cfgPath task-add -Title 'Pick a paint color' -State ready -Detail 'Which grey?' | Out-Null
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $cfgPath task-add -Title 'Fix the gate' | Out-Null
+    $ctx = Get-StartContext $root 's0e'
+    Check 'session-start counts tasks by state' ($ctx -like '*Tasks: 1 ready for the user, 1 working, 0 stopped.*')
+    Check 'session-start names the task ready for the user' ($ctx -like '*Ready for the user: task-1 Pick a paint color*Which grey?*' -and $ctx -like '*promise-keeper:tasks*')
 
     # Stop: one edit is not enough
     $t1 = New-Transcript 's1'

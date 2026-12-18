@@ -48,6 +48,7 @@ A promise is one entry in the `promises` array of `promises.json`:
 | `dependsOn` | Ids of promises this one relies on. |
 | `requiresSignoff` | `true`, `false`, or `null` for the default (below). |
 | `bundle` | Set for promises a bundle added. |
+| `channel` | The channel it is filed in. Default `main`. Change it with `move`. |
 | `state` | `suggested`, `active`, `paused`, `archived`. Schema 1 said `proposed` and `retired`; those are read as the new names. |
 | `history`, `createdAt` | Written by the engine: every change of state or terms, with who and when. |
 
@@ -133,6 +134,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <plugin>\scripts\promises.ps
 | `verify` | `[-Id]` |
 | `report` | `[-Date yyyy-MM-dd]` `[-Format markdown\|json\|brief]` |
 | `bundle` | `-Name chief-of-staff` `-Action enable\|disable\|status` |
+| `groups`, `group-add`, `group-set` | `-Title` `[-Id]` (an id is made from the title when left out) |
+| `channels` | `[-Format markdown\|json]` (each channel with its counts) |
+| `channel-add` | `-Title` `[-Id]` `[-Group]` `[-Topic]` |
+| `channel-set` | `-Id` `[-Title]` `[-Group <id>\|none]` `[-Topic]` `[-State active\|archived]` |
+| `tasks` | `[-Channel]` `[-State]` `[-Format markdown\|json]` (resolved tasks older than 14 days are left out) |
+| `task-add` | `-Title` `[-Channel]` `[-State]` `[-Due yyyy-MM-dd]` `[-Promise <id>]` `[-Detail <note>]` `[-WaitingOn]` |
+| `task-set` | `-Id <task-N or N>` `[-State working\|ready\|stopped\|resolved]` `[-Detail]` `[-WaitingOn]` `[-Due]` `[-Promise]` `[-Title]` |
+| `move` | `-Id <task or promise>` `-Channel` |
+| `board` | `[-Action enable\|disable]` `[-Date]` (writes Home, Tasks and one page per channel; enable keeps them rebuilt) |
 | `migrate` | (brings `promises.json` to the current schema) |
 
 All take `[-By <name>]`. Exit codes: 0 done, 1 usage or config problem, 2 refused (routing, privacy, sign-off), 3 missed.

@@ -3,7 +3,7 @@
 # Windows PowerShell 5.1 compatible. Keep this file ASCII-only: 5.1 reads BOM-less
 # scripts in the ANSI code page. No Node, no modules, works offline.
 
-$script:PkSchemaVersion = 2
+$script:PkSchemaVersion = 3
 $script:PkStates = @('suggested', 'active', 'paused', 'archived')
 # Names from schema 1, renamed in schema 2 to match Claude Duet's words. Old names are still
 # accepted on input and read from older configs and ledgers.
@@ -14,6 +14,8 @@ $script:PkClassRank = @{ personal = 0; team = 1; public = 2 }
 $script:PkDefaultPersonalTags = @('area/health', 'area/family', 'area/home', 'area/finance', 'private', 'personal')
 $script:PkUtf8 = New-Object System.Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot 'vault-schema.ps1')
+# Groups, channels, tasks and the board pages (schema 3).
+. (Join-Path $PSScriptRoot 'board-lib.ps1')
 
 # ---- Small helpers ----------------------------------------------------------
 
@@ -154,6 +156,7 @@ function New-PkDailyNotesPromise {
         template        = 'Past-tense bullets under the Completed heading, each ending in facet tags.'
         fix             = 'Add a Completed bullet for the work to today''s daily note, then record the keep.'
         dependsOn       = @()
+        channel         = 'main'
         requiresSignoff = $false
         bundle          = ''
         state           = 'active'
@@ -168,7 +171,7 @@ function New-PkConfig {
     $daily = New-PkDailyNotesPromise -DailyFolder $DailyFolder
     $daily.createdAt = $now
     $daily.history = @([ordered]@{ at = $now; by = (Get-PkUser); change = 'created'; state = 'active' })
-    return [ordered]@{
+    $cfg = [ordered]@{
         schemaVersion = $script:PkSchemaVersion
         ledger        = 'Promises/Promise Ledger.md'
         personalTags  = $script:PkDefaultPersonalTags
@@ -176,6 +179,8 @@ function New-PkConfig {
         bundles       = [ordered]@{ 'chief-of-staff' = [ordered]@{ enabled = $false } }
         promises      = @($daily)
     }
+    Set-PkWorkspaceDefaults $cfg
+    return $cfg
 }
 
 function Resolve-PkState {
@@ -196,7 +201,7 @@ function Set-PkPromiseDefaults {
     $defaults = [ordered]@{
         description = ''; knowledgeType = 'note'; promisor = 'Claude, for me'; promisee = 'self'; class = 'personal'
         vaults = @('personal'); folder = ''; audience = 'me'; cadence = 'on-demand'; events = @(); template = ''; fix = ''
-        dependsOn = @(); bundle = ''; state = 'active'; createdAt = ''; history = @()
+        dependsOn = @(); bundle = ''; state = 'active'; createdAt = ''; history = @(); channel = 'main'
     }
     foreach ($k in $defaults.Keys) { if (-not $Promise.Contains($k)) { $Promise[$k] = $defaults[$k] } }
     if (-not $Promise.Contains('kept') -or $null -eq $Promise.kept) { $Promise.kept = [ordered]@{ description = ''; check = [ordered]@{} } }
@@ -222,6 +227,7 @@ function Update-PkConfigSchema {
     if (-not $Config.bundles.Contains('chief-of-staff')) { $Config.bundles['chief-of-staff'] = [ordered]@{ enabled = $false } }
     if (-not $Config.Contains('promises')) { $Config.promises = @() }
     foreach ($p in (Get-PkList $Config.promises)) { Set-PkPromiseDefaults $p }
+    Set-PkWorkspaceDefaults $Config
     $Config.schemaVersion = $script:PkSchemaVersion
     return $Config
 }
@@ -310,6 +316,7 @@ function Test-PkPromiseEntry {
     $route = Test-PkRouting $Config $Promise
     if ($route) { $problems += $route }
     if (-not $Promise.kept -or -not [string]$Promise.kept.description) { $problems += 'kept.description (the definition of kept) is empty.' }
+    if ([string]$Promise.channel -and -not (Get-PkChannel $Config ([string]$Promise.channel))) { $problems += "channel names an unknown channel '$($Promise.channel)'." }
     foreach ($d in (Get-PkList $Promise.dependsOn)) {
         if ([string]$d -eq [string]$Promise.id) { $problems += 'A promise cannot depend on itself.' }
         elseif (-not (Get-PkPromise $Config ([string]$d))) { $problems += "dependsOn names an unknown promise '$d'." }

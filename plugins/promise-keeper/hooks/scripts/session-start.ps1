@@ -79,6 +79,12 @@ try {
                 }
                 $suggested = @($rows | Where-Object { $_.State -eq 'suggested' } | ForEach-Object { $_.Id })
                 if ($suggested.Count -gt 0) { $lines += "Suggested promises waiting for the user's yes: $($suggested -join ', '). Nothing is written for them until the user says yes (then set-state -State active)." }
+                $taskLines = Format-PkBoardBrief $cfg $rows $now.Date
+                if ($taskLines.Count -gt 0) {
+                    $lines += $taskLines
+                    $lines += 'If the user asks what needs them, start with the tasks ready for them. Load the promise-keeper:tasks skill before you add, move or close a task.'
+                }
+                if ($cfg.board.enabled -eq $true) { $lines += "Board pages in the vault: $($cfg.board.folder)/Home.md, Tasks.md and Channels/. The engine rebuilds them; never edit them by hand." }
                 if (Test-PkBundleEnabled $cfg 'chief-of-staff') {
                     $lines += 'Chief of Staff bundle: on. Draft for an audience with /promise-keeper:audience-draft and lay out the day with /promise-keeper:morning-brief when asked. Enrich what the user says from the vault; never replace it.'
                 } else {

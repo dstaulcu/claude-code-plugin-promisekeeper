@@ -23,12 +23,16 @@ Created by `/promise-keeper:promises init`. Top-level fields:
 
 | Field | What it holds |
 |---|---|
-| `schemaVersion` | The file's schema version (2). `migrate` rewrites an older file at this version. |
+| `schemaVersion` | The file's schema version (3). `migrate` rewrites an older file at this version. |
 | `ledger` | Path of the ledger in the personal vault. Default `Promises/Promise Ledger.md`. |
 | `personalTags` | Tags that mark text as personal; it is never sent to a team or public vault. Default: `area/health`, `area/family`, `area/home`, `area/finance`, `private`, `personal`. |
 | `vaults` | `[{ "name", "path", "scope" }]`, scope `personal`, `team` or `public`. The vault named `personal` (else the first one listed) holds the ledger. |
 | `bundles` | `{ "chief-of-staff": { "enabled": false } }`. Change it with the `bundle` command, not by hand. |
 | `promises` | The promises. Fields: [Promises](promises.md#the-contract). |
+| `groups` | `[{ "id", "title", "createdAt" }]`. Change them with `group-add` and `group-set`. |
+| `channels` | `[{ "id", "title", "group", "topic", "state", "createdAt" }]`, state `active` or `archived`. `main` is always first. |
+| `tasks` | `[{ "id", "title", "channel", "state", "promise", "due", "note", "waitingOn", "history", ... }]`, state `working`, `ready`, `stopped` or `resolved`. Change them with `task-add` and `task-set`. |
+| `board` | `{ "folder": "Promises/Board", "enabled": false }`. `folder` is relative to the personal vault; `enabled` is set by the `board` command. |
 
 An example with a team vault: `plugins/promise-keeper/config/promises.example.json`.
 

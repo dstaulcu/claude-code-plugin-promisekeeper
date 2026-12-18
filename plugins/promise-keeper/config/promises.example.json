@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "ledger": "Promises/Promise Ledger.md",
   "personalTags": [
     "area/health",
@@ -28,7 +28,7 @@
   },
   "promises": [
     {
-      "schemaVersion": 2,
+      "schemaVersion": 3,
       "id": "daily-notes",
       "description": "Keep today's daily note current: log what each session did and decided, as it happens.",
       "knowledgeType": "daily-log",
@@ -62,10 +62,11 @@
       "bundle": "",
       "state": "active",
       "createdAt": "",
-      "history": []
+      "history": [],
+      "channel": "main"
     },
     {
-      "schemaVersion": 2,
+      "schemaVersion": 3,
       "id": "team-decisions",
       "description": "Append each team decision the user makes in a session to the team vault's decision log, with attribution.",
       "knowledgeType": "decision",
@@ -98,7 +99,46 @@
       "bundle": "",
       "state": "suggested",
       "createdAt": "",
-      "history": []
+      "history": [],
+      "channel": "main"
     }
-  ]
+  ],
+  "groups": [
+    {
+      "id": "home-life",
+      "title": "Home life"
+    }
+  ],
+  "channels": [
+    {
+      "id": "main",
+      "title": "Main",
+      "group": "",
+      "topic": "Everything not filed in another channel.",
+      "state": "active"
+    },
+    {
+      "id": "house",
+      "title": "House",
+      "group": "home-life",
+      "topic": "Repairs and chores",
+      "state": "active"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-1",
+      "title": "Pick a paint color for the hall",
+      "channel": "house",
+      "state": "ready",
+      "promise": "",
+      "due": "",
+      "note": "Two greys to choose from.",
+      "waitingOn": ""
+    }
+  ],
+  "board": {
+    "folder": "Promises/Board",
+    "enabled": false
+  }
 }

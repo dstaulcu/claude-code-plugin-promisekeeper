@@ -47,7 +47,25 @@ Promise Keeper uses Claude Duet's names where the two mean the same thing, so mo
 | Archived (put away, history kept) | **archived** promise (was `retired`) |
 | Morning brief | the Chief of Staff **morning brief** (was "day view": `cos-morning-brief`, `/promise-keeper:morning-brief`) |
 
-Groups, channels and a tasks list have no counterpart yet; they are the feature request in issue 2. Older configs and ledgers keep working: `migrate` rewrites the config with the new names, and old names in the ledger are read as the new ones.
+| Main channel | **Main**, where everything goes that isn't filed elsewhere |
+| Channel (one lasting subject) | **channel**: holds tasks and promises |
+| Group (channels filed together) | **group** |
+| Task: Working, Ready for you, Stopped, Resolved | **task**, in the same four states |
+| Tasks page | `Tasks.md` on the board, and `/promise-keeper:tasks` |
+
+Older configs and ledgers keep working: `migrate` rewrites the config with the new names, and old names in the ledger are read as the new ones.
+
+## Task
+
+One thing to get done, kept in `promises.json` with an id (`task-1`, `task-2`, ...), a title, a channel, a state and an optional due day, note and promise it keeps. The four states are Claude Duet's: **working** (Claude is on it), **ready** (ready for you: something to look at or decide), **stopped** (waits on someone else, named in `waitingOn`) and **resolved**. A task that keeps an event promise makes that promise due when it is resolved, so closing it leads straight to keeping the promise. Every change is a line in the ledger.
+
+## Channel and group
+
+A **channel** is one lasting subject, such as a house move or a project. It holds tasks and promises. **Main** always exists and holds whatever isn't filed elsewhere; it can't be archived. A **group** files channels together on the board. Archiving a channel keeps its history; it takes no new tasks until it is reopened.
+
+## Board
+
+Optional pages in your personal vault, rebuilt after each change: `Promises/Board/Home.md` (what is ready for you, missed promises, every channel under its group), `Tasks.md` and `Channels/<id>.md`. They carry `generated-by: promise-keeper` in their frontmatter; a page without it is yours and is never overwritten. Off until you run `/promise-keeper:channels board on`.
 
 ## Team vault
 
