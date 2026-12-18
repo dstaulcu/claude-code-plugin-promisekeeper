@@ -27,6 +27,9 @@ function Check([string]$Name, [bool]$Ok) {
 # Runs the command line; returns its output and exit code.
 function Invoke-Pk {
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest)
+    # The CLI writes refusals to stderr; with 'Stop' that would end this script, so take
+    # stderr as output here and let the checks judge it.
+    $ErrorActionPreference = 'Continue'
     $out = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cli -Config $cfgPath @Rest 2>&1
     return [pscustomobject]@{ Out = (($out | Out-String).Trim()); Code = $LASTEXITCODE }
 }
@@ -42,7 +45,9 @@ function Get-Row([string]$Id) { return ((Invoke-Pk report -Format json).Out | Co
 
 try {
     # ---- Set up ----
+    $ErrorActionPreference = 'Continue'
     $r = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Vault $vault init 2>&1
+    $ErrorActionPreference = 'Stop'
     Check 'init writes promises.json' (Test-Path -LiteralPath $cfgPath)
     Check 'init starts the ledger' (Test-Path -LiteralPath $ledger)
     $cfg = [IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json
@@ -68,7 +73,7 @@ try {
     Check 'the report shows it kept, with the evidence link' ((Get-Row 'daily-notes').Status -eq 'kept' -and @((Get-Row 'daily-notes').Evidence) -contains "[[Daily Notes/$today]]")
     Check 'markdown report lists it under Kept' ((Invoke-Pk report).Out -match '(?s)## Kept.*daily-notes')
 
-    [IO.File]::WriteAllText($note, "---`ntags: [type/daily]`n---`n")
+    [IO.File]::WriteAllText($note, "---`ntags: [type/daily]`n---`n### Completed`n")
     $r = Invoke-Pk keep -Id daily-notes -Note "Daily Notes/$today.md"
     Check 'a note that fails the definition of kept is a miss' ($r.Code -eq 3 -and $r.Out -like '*fewer than*')
     [IO.File]::WriteAllText($note, "### Completed`n- Built the thing`n")

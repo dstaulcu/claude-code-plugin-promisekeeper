@@ -316,10 +316,11 @@ function Initialize-PkLedger {
 }
 
 function Add-PkLedgerLine {
-    param($Config, [string]$Event, [string]$Id, [hashtable]$Fields)
+    # $Event is a PowerShell automatic variable, so the event kind is $Kind.
+    param($Config, [string]$Kind, [string]$Id, [hashtable]$Fields)
     $path = Get-PkLedgerPath $Config
     Initialize-PkLedger $path
-    $parts = @('- ' + (Format-PkTime (Get-PkNow)), $Event, $Id)
+    $parts = @('- ' + (Format-PkTime (Get-PkNow)), $Kind, $Id)
     foreach ($k in @('vault', 'note', 'sha', 'by', 'signoff', 'detail')) {
         if ($Fields -and $Fields.ContainsKey($k) -and [string]$Fields[$k] -ne '') { $parts += ($k + '=' + (ConvertTo-PkSafeField ([string]$Fields[$k]))) }
     }
