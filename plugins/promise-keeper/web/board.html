@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promise Keeper</title>
+<style>
+:root { --bg: #f7f7f5; --panel: #ffffff; --text: #1f1f1d; --muted: #6b6b66; --line: #e2e1dc; --accent: #2f6f5e; --warn: #a33b2b; --chip: #eeede8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b1b1a; --panel: #252524; --text: #ecebe6; --muted: #a3a29c; --line: #3a3936; --accent: #6cc3a8; --warn: #f08a78; --chip: #33322f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 17px; margin: 0; }
+header .grow { flex: 1; }
+.muted { color: var(--muted); }
+.wrap { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 54px); }
+nav { border-right: 1px solid var(--line); padding: 14px; background: var(--panel); }
+nav h2, main h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+nav button.ch { display: flex; width: 100%; justify-content: space-between; border: 0; background: none; color: var(--text); text-align: left; padding: 6px 8px; border-radius: 6px; cursor: pointer; font: inherit; }
+nav button.ch.on { background: var(--chip); font-weight: 600; }
+.count { font-size: 12px; color: var(--muted); }
+.count.ready { color: var(--accent); font-weight: 600; }
+main { padding: 16px 20px; }
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input, select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+input.title { flex: 1; min-width: 220px; }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 120px; }
+.col h3 { font-size: 14px; margin: 2px 4px 8px; display: flex; justify-content: space-between; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.card .t { font-weight: 600; }
+.card .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card .late { color: var(--warn); }
+.card .acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.card .acts button, .card .acts select { font-size: 12px; padding: 2px 6px; }
+#msg { min-height: 1.4em; margin-top: 8px; }
+#msg.err { color: var(--warn); }
+.hint { font-size: 13px; margin-top: 4px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Promise Keeper</h1>
+  <span class="muted" id="who"></span>
+  <span class="grow"></span>
+  <span class="muted" id="missed"></span>
+  <button id="stop" type="button" title="Stop the local page server">Stop</button>
+</header>
+<div class="wrap">
+  <nav>
+    <h2>Channels</h2>
+    <div id="channels"></div>
+    <h2>New channel</h2>
+    <form id="chform">
+      <input id="chtitle" placeholder="Channel name" required>
+      <select id="chgroup"></select>
+      <button type="submit">Add</button>
+    </form>
+  </nav>
+  <main>
+    <form id="taskform">
+      <input id="ttitle" class="title" placeholder="A task, in your words" required>
+      <select id="tchannel"></select>
+      <select id="tstate">
+        <option value="working">For Claude (working)</option>
+        <option value="ready">For me (ready for you)</option>
+        <option value="stopped">Stopped</option>
+      </select>
+      <input id="tnote" placeholder="Note (optional)">
+      <button class="primary" type="submit">Add task</button>
+    </form>
+    <div class="hint muted">Tasks in Working are listed for Claude at the start of the next Claude Code session. Claude's changes show up here within a few seconds.</div>
+    <div id="msg" role="status" aria-live="polite"></div>
+    <div class="cols" id="cols"></div>
+  </main>
+</div>
+<script>
+(function () {
+  "use strict";
+  var STATES = [
+    { id: "ready", label: "Ready for you" },
+    { id: "working", label: "Working" },
+    { id: "stopped", label: "Stopped" },
+    { id: "resolved", label: "Resolved" }
+  ];
+  var ACTIONS = { ready: "Ready for me", working: "Back to Claude", stopped: "Stop", resolved: "Resolve" };
+
+  // The key comes once in the address the serve command printed; keep it for this tab only.
+  var params = new URLSearchParams(location.search);
+  if (params.get("key")) {
+    sessionStorage.setItem("pk-key", params.get("key"));
+    history.replaceState(null, "", "/");
+  }
+  var key = sessionStorage.getItem("pk-key") || "";
+  var state = null;
+  var current = "";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = String(text); }
+    return e;
+  }
+  function say(text, isErr) {
+    var m = document.getElementById("msg");
+    m.textContent = text || "";
+    m.className = isErr ? "err" : "";
+  }
+  function api(method, path, body) {
+    return fetch("/api/" + path, {
+      method: method,
+      headers: { "X-PK-Token": key, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store"
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) { throw new Error(j.error || ("HTTP " + r.status)); }
+        return j;
+      });
+    });
+  }
+  function change(action, body) {
+    return api("POST", action, body).then(function (j) { say(j.message); return load(); })
+      .catch(function (e) { say(e.message, true); });
+  }
+  function channelTitle(id) {
+    var c = (state.channels || []).filter(function (x) { return x.id === id; })[0];
+    return c ? c.title : id;
+  }
+  function fillSelect(sel, items, value, first) {
+    sel.textContent = "";
+    if (first) { var o0 = el("option", null, first.label); o0.value = first.value; sel.appendChild(o0); }
+    items.forEach(function (it) {
+      var o = el("option", null, it.title);
+      o.value = it.id;
+      if (it.id === value) { o.selected = true; }
+      sel.appendChild(o);
+    });
+  }
+
+  function render() {
+    document.getElementById("who").textContent = state.user + ", " + state.day;
+    var missed = (state.promises || []).filter(function (p) { return p.status === "missed"; });
+    document.getElementById("missed").textContent = missed.length ? missed.length + " missed promise" + (missed.length > 1 ? "s" : "") + ": " + missed.map(function (p) { return p.id; }).join(", ") : "";
+
+    var active = (state.channels || []).filter(function (c) { return c.state !== "archived"; });
+    var nav = document.getElementById("channels");
+    nav.textContent = "";
+    var all = { id: "", title: "All channels", open: (state.tasks || []).filter(function (t) { return t.state !== "resolved"; }).length,
+      ready: (state.tasks || []).filter(function (t) { return t.state === "ready"; }).length };
+    [all].concat(active).forEach(function (c) {
+      var b = el("button", "ch" + (c.id === current ? " on" : ""));
+      b.type = "button";
+      b.appendChild(el("span", null, c.title));
+      var n = el("span", "count" + (c.ready ? " ready" : ""), c.ready ? c.ready + " ready" : (c.open ? c.open + " open" : ""));
+      b.appendChild(n);
+      if (c.topic) { b.title = c.topic; }
+      b.addEventListener("click", function () { current = c.id; render(); });
+      nav.appendChild(b);
+    });
+
+    var tch = document.getElementById("tchannel");
+    var keep = tch.value || current || "main";
+    fillSelect(tch, active, current || keep);
+    fillSelect(document.getElementById("chgroup"), state.groups || [], "", { value: "", label: "No group" });
+
+    var cols = document.getElementById("cols");
+    cols.textContent = "";
+    var tasks = (state.tasks || []).filter(function (t) { return !current || t.channel === current; });
+    STATES.forEach(function (s) {
+      var col = el("section", "col");
+      var list = tasks.filter(function (t) { return t.state === s.id; });
+      var h = el("h3");
+      h.appendChild(el("span", null, s.label));
+      h.appendChild(el("span", "count", list.length));
+      col.appendChild(h);
+      list.forEach(function (t) { col.appendChild(card(t, active)); });
+      cols.appendChild(col);
+    });
+  }
+
+  function card(t, channels) {
+    var c = el("div", "card");
+    c.appendChild(el("div", "t", t.title));
+    var bits = [t.id];
+    if (!current) { bits.push(channelTitle(t.channel)); }
+    if (t.promise) { bits.push("keeps " + t.promise + (t.promiseStatus ? " (" + t.promiseStatus + ")" : "")); }
+    c.appendChild(el("div", "meta", bits.join(" - ")));
+    if (t.note) { c.appendChild(el("div", "meta", t.note)); }
+    if (t.waitingOn) { c.appendChild(el("div", "meta", "Waiting on " + t.waitingOn)); }
+    if (t.due) { c.appendChild(el("div", "meta" + (t.overdue ? " late" : ""), (t.overdue ? "Past due " : "Due ") + t.due)); }
+    var acts = el("div", "acts");
+    Object.keys(ACTIONS).forEach(function (s) {
+      if (s === t.state) { return; }
+      var b = el("button", null, ACTIONS[s]);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        var body = { id: t.id, state: s };
+        if (s === "stopped") {
+          var who = prompt("Waiting on whom? (optional)", "");
+          if (who === null) { return; }
+          if (who) { body.waitingOn = who; }
+        }
+        if (s === "ready" || s === "working") {
+          var note = prompt(s === "ready" ? "What is needed from you? (optional)" : "A note for Claude (optional)", "");
+          if (note === null) { return; }
+          if (note) { body.note = note; }
+        }
+        change("task-set", body);
+      });
+      acts.appendChild(b);
+    });
+    var mv = el("select");
+    mv.title = "Move to another channel";
+    fillSelect(mv, channels, t.channel);
+    mv.addEventListener("change", function () { change("move", { id: t.id, channel: mv.value }); });
+    acts.appendChild(mv);
+    c.appendChild(acts);
+    return c;
+  }
+
+  function load() {
+    return api("GET", "state").then(function (j) { state = j; render(); })
+      .catch(function (e) { say(e.message, true); });
+  }
+
+  document.getElementById("taskform").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var title = document.getElementById("ttitle");
+    var note = document.getElementById("tnote");
+    change("task-add", { title: title.value, channel: document.getElementById("tchannel").value,
+      state: document.getElementById("tstate").value, note: note.value }).then(function () { title.value = ""; note.value = ""; });
+  });
+  document.getElementById("chform").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t = document.getElementById("chtitle");
+    change("channel-add", { title: t.value, group: document.getElementById("chgroup").value }).then(function () { t.value = ""; });
+  });
+  document.getElementById("stop").addEventListener("click", function () {
+    api("POST", "stop").then(function (j) { say(j.message); clearInterval(timer); })
+      .catch(function (e) { say(e.message, true); });
+  });
+
+  load();
+  var timer = setInterval(function () { if (!document.hidden) { load(); } }, 5000);
+})();
+</script>
+</body>
+</html>

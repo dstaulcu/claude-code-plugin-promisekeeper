@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A Claude Code plugin (`promise-keeper`, display name Promise Keeper) that is also its own marketplace (`promise-keeper`, in `.claude-plugin/marketplace.json`). There is no build step. The plugin lives in `plugins/promise-keeper/`: skills (Markdown rules), a promise engine (`scripts/promise-lib.ps1` + `scripts/promises.ps1`, with the read-only vault reader `scripts/vault-schema.ps1` for `discover` and `tags`, and `scripts/board-lib.ps1` for groups, channels, tasks and the board pages), two hooks and the opt-in Chief of Staff bundle (`bundles/chief-of-staff/`). User docs: `README.md` (users, then administrators, then developers) and `docs/`. Requirements and their traceability: `docs/requirements.md`.
+A Claude Code plugin (`promise-keeper`, display name Promise Keeper) that is also its own marketplace (`promise-keeper`, in `.claude-plugin/marketplace.json`). There is no build step. The plugin lives in `plugins/promise-keeper/`: skills (Markdown rules), a promise engine (`scripts/promise-lib.ps1` + `scripts/promises.ps1`, with the read-only vault reader `scripts/vault-schema.ps1` for `discover` and `tags`, `scripts/board-lib.ps1` for groups, channels, tasks and the board pages, and `scripts/web-lib.ps1` + `web/board.html` for the opt-in browser page, `serve`), two hooks and the opt-in Chief of Staff bundle (`bundles/chief-of-staff/`). User docs: `README.md` (users, then administrators, then developers) and `docs/`. Requirements and their traceability: `docs/requirements.md`.
 
 ## Commands
 
@@ -35,7 +35,7 @@ Each test script runs whole (no per-test selection) and prints PASS/FAIL per che
 
 ## Conventions that matter
 
-- Scripts stay **Windows PowerShell 5.1 compatible, ASCII-only, CRLF**; no PS7 syntax, no Node.js, no network calls. Every hook error path must `exit 0`. Engine exit codes: 0 ok, 1 usage, 2 refused, 3 missed.
+- Scripts stay **Windows PowerShell 5.1 compatible, ASCII-only, CRLF**; no PS7 syntax, no Node.js, no network calls (the one listener is `serve` in `scripts/web-lib.ps1`: loopback only, Host and Origin checked, a per-run key on every API call; keep it that way). Every hook error path must `exit 0`. Engine exit codes: 0 ok, 1 usage, 2 refused, 3 missed.
 - Nothing personal in the repo; examples use `C:\Users\you\...`.
 - Bump `version` in `plugin.json` for an update to reach users, with a `CHANGELOG.md` entry that opens with a plain-language line (and a `docs/upgrading.md` row if users must act).
 - A change to behavior or a setting updates the docs in the same change: README command table, `docs/settings.md`, `docs/promises.md`, `docs/how-it-works.md`, and `tests/`.

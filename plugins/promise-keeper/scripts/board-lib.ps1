@@ -577,6 +577,8 @@ function Format-PkBoardBrief {
     $stopped = @($open | Where-Object { $_.State -eq 'stopped' }).Count
     $out += "Tasks: $($ready.Count) ready for the user, $working working, $stopped stopped."
     foreach ($r in ($ready | Select-Object -First 5)) { $out += "Ready for the user: $($r.Id) $($r.Title) ($($r.ChannelTitle))$(if ($r.Note) { ': ' + $r.Note })" }
+    # Tasks the user added for Claude (on the page or in a session) are working until Claude picks them up.
+    foreach ($r in (@($open | Where-Object { $_.State -eq 'working' }) | Select-Object -First 5)) { $out += "Working, for Claude: $($r.Id) $($r.Title) ($($r.ChannelTitle))$(if ($r.Note) { ': ' + $r.Note })" }
     $late = @($open | Where-Object { $_.Overdue })
     if ($late.Count -gt 0) { $out += "Past their due day: $((@($late | ForEach-Object { $_.Id + ' (due ' + $_.Due + ')' })) -join ', ')." }
     return , $out
