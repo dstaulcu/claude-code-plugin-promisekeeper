@@ -33,6 +33,26 @@ Commands
   bundle -Name <name> -Action <enable|disable|status>
   migrate                    Rewrite the config at the current schema version.
 
+Groups, channels and tasks (organized the way Claude Duet does it)
+  groups                     Every group and the channels filed in it.
+  group-add -Title <title> [-Id <id>]
+  group-set -Id <id> -Title <title>
+  channels                   Every channel with its group, topic and counts. Main always exists.
+  channel-add -Title <title> [-Id <id>] [-Group <id>] [-Topic <text>]
+  channel-set -Id <id> [-Title <t>] [-Topic <t>] [-Group <id>|none] [-State active|archived]
+  tasks [-Channel <id>] [-State <state>] [-Format markdown|json]
+                             Tasks by state: ready (ready for you), working, stopped, resolved.
+  task-add -Title <title> [-Channel <id>] [-Promise <id>] [-Due yyyy-MM-dd] [-Detail <note>]
+           [-State <state>] [-WaitingOn <who>]
+  task-set -Id <task-n|n> [-State <state>] [-Detail <note>] [-WaitingOn <who>|none]
+           [-Due <day>|none] [-Promise <id>|none] [-Title <title>]
+                             Resolving a task that keeps an event promise makes that promise due.
+  move -Id <task or promise id> -Channel <id>
+                             File a task or a promise in another channel.
+  board [-Action enable|disable]
+                             Write the board pages (Home, Tasks, one per channel) in the vault and
+                             keep them rebuilt after each change. disable stops the rebuilding.
+
 Exit codes: 0 done, 1 usage or config problem, 2 refused (routing, privacy or sign-off), 3 missed.
 #>
 [CmdletBinding()]
@@ -55,6 +75,13 @@ param(
     [ValidateSet('markdown', 'json', 'brief')][string]$Format = 'markdown',
     [string]$Name = '',
     [string]$Action = '',
+    [string]$Title = '',
+    [string]$Channel = '',
+    [string]$Group = '',
+    [string]$Topic = '',
+    [string]$Promise = '',
+    [string]$Due = '',
+    [string]$WaitingOn = '',
     [switch]$IncludeNotes
 )
 
@@ -81,10 +108,19 @@ function Resolve-ConfigPath {
 
 function Write-Result($Result) {
     switch ($Result.Result) {
-        'kept' { Write-Output "Kept: $Id, $($Result.Note) (sha $($Result.Sha))." ; exit 0 }
-        'missed' { Write-Output "Missed: $Id. $($Result.Reason). The miss is in the ledger, and the next session will raise it."; exit 3 }
+        'kept' { Write-Output "Kept: $Id, $($Result.Note) (sha $($Result.Sha))."; Update-Board $cfg; exit 0 }
+        'missed' { Write-Output "Missed: $Id. $($Result.Reason). The miss is in the ledger, and the next session will raise it."; Update-Board $cfg; exit 3 }
         'refused' { Write-Output "Refused: $($Result.Reason)"; exit 2 }
     }
+}
+
+function Update-Board($Cfg) {
+    # Rebuilds the board pages after a change, once the user has turned the board on.
+    if ($Cfg.board.enabled -ne $true) { return }
+    $res = Write-PkBoard $Cfg ''
+    $skipped = @($res | Where-Object { $_.Result -eq 'skipped' } | ForEach-Object { $_.Page })
+    if ($skipped.Count -gt 0) { Write-Output "Board updated, except pages you made yourself, which were left alone: $($skipped -join ', ')." }
+    else { Write-Output 'Board updated.' }
 }
 
 function Read-JsonFile([string]$Path) {
@@ -162,6 +198,7 @@ try {
         'list' {
             foreach ($p in (Get-PkList $cfg.promises)) {
                 $b = if ([string]$p.bundle) { " [bundle $($p.bundle)]" } else { '' }
+                if ([string]$p.channel -and [string]$p.channel -ne 'main') { $b += " [channel $($p.channel)]" }
                 Write-Output ("{0,-24} {1,-9} {2,-10} {3}{4}" -f $p.id, $p.state, $p.cadence, $p.description, $b)
             }
         }
@@ -174,11 +211,13 @@ try {
             $p = Add-PkPromise $cfg (Read-JsonFile $File) $By
             Save-PkConfig $cfg $configPath
             Write-Output "Added: $($p.id) ($($p.state))."
+            Update-Board $cfg
         }
         'set-state' {
             $p = Set-PkState $cfg $Id $State $By $Reason
             Save-PkConfig $cfg $configPath
             Write-Output "$($p.id) is now $($p.state)."
+            Update-Board $cfg
         }
         'renegotiate' {
             $p = Update-PkTerms $cfg $Id (Read-JsonFile $File) $By $Reason
@@ -239,6 +278,96 @@ try {
                 'status' { if (Test-PkBundleEnabled $cfg $Name) { Write-Output "$Name is on." } else { Write-Output "$Name is off." } }
                 default { Stop-Usage 'bundle -Action must be enable, disable or status.' }
             }
+        }
+        'groups' {
+            $groups = @(Get-PkList $cfg.groups)
+            if ($groups.Count -eq 0) { Write-Output 'No groups yet. Add one with group-add -Title <title>.' }
+            foreach ($g in $groups) {
+                $members = @((Get-PkList $cfg.channels) | Where-Object { [string]$_.group -eq [string]$g.id } | ForEach-Object { [string]$_.id })
+                Write-Output ("{0,-24} {1} ({2})" -f $g.id, $g.title, $(if ($members.Count -gt 0) { $members -join ', ' } else { 'no channels' }))
+            }
+        }
+        'group-add' {
+            $g = Add-PkGroup $cfg $Id $Title $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Added group: $($g.id) ($($g.title))."
+            Update-Board $cfg
+        }
+        'group-set' {
+            $g = Set-PkGroup $cfg $Id $Title $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Group $($g.id) is now called $($g.title)."
+            Update-Board $cfg
+        }
+        'channels' {
+            $day = (Get-PkNow).DateTime.ToString('yyyy-MM-dd')
+            $rows = Get-PkReport $cfg $day
+            $taskRows = Get-PkTaskRows -Config $cfg -ReportRows $rows -Today ([datetime]::ParseExact($day, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture))
+            $out = @()
+            foreach ($c in (Get-PkList $cfg.channels)) {
+                $n = Get-PkChannelCounts $cfg ([string]$c.id) $rows $taskRows
+                $out += [pscustomobject]@{ Id = [string]$c.id; Title = [string]$c.title; Group = [string]$c.group; Topic = [string]$c.topic; State = [string]$c.state; Promises = $n.Promises; Missed = $n.Missed; OpenTasks = $n.Open; Ready = $n.Ready }
+            }
+            if ($Format -eq 'json') { Write-Output (ConvertTo-Json -InputObject @($out) -Depth 4) }
+            else {
+                foreach ($o in $out) {
+                    $grp = if ($o.Group) { "group $($o.Group)" } else { 'no group' }
+                    $st = if ($o.State -eq 'archived') { ', archived' } else { '' }
+                    Write-Output ("{0,-24} {1} ({2}{3}): {4} promises, {5} missed, {6} open tasks, {7} ready for you" -f $o.Id, $o.Title, $grp, $st, $o.Promises, $o.Missed, $o.OpenTasks, $o.Ready)
+                }
+            }
+        }
+        'channel-add' {
+            $c = Add-PkChannel $cfg $Id $Title $Group $Topic $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Added channel: $($c.id) ($($c.title))$(if ($c.group) { ' in group ' + $c.group })."
+            Update-Board $cfg
+        }
+        'channel-set' {
+            $c = Set-PkChannel $cfg $Id $Title $Group $Topic $State $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Channel $($c.id): $($c.title), $($c.state)$(if ($c.group) { ', group ' + $c.group })."
+            Update-Board $cfg
+        }
+        'tasks' {
+            $day = (Get-PkNow).DateTime.ToString('yyyy-MM-dd')
+            $rows = Get-PkReport $cfg $day
+            $taskRows = Get-PkTaskRows -Config $cfg -ReportRows $rows -Channel $Channel -State $State -Today ([datetime]::ParseExact($day, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture))
+            if ($Format -eq 'json') { Write-Output (ConvertTo-Json -InputObject @($taskRows) -Depth 4) }
+            else { foreach ($l in (Format-PkTaskList $taskRows -ShowChannel:(-not $Channel))) { Write-Output $l } }
+        }
+        'task-add' {
+            $t = Add-PkTask $cfg $Title $Channel $Promise $Due $Detail $State $WaitingOn $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Added $($t.id): $($t.title) ($($t.state), channel $($t.channel)$(if ($t.promise) { ', keeps ' + $t.promise }))."
+            Update-Board $cfg
+        }
+        'task-set' {
+            $r = Set-PkTask $cfg $Id $State $Detail $WaitingOn $Due $Promise $Title $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "$($r.Task.id) is $($r.Task.state)."
+            if ($r.MadeDue) { Write-Output "Due: $($r.MadeDue), because this task kept it. Keep it this session (log the closed task), then record the keep." }
+            Update-Board $cfg
+        }
+        'move' {
+            $r = Move-PkItem $cfg $Id $Channel $By
+            Save-PkConfig $cfg $configPath
+            Write-Output "Moved $($r.Kind) $($r.Id) from $($r.From) to $($r.To)."
+            Update-Board $cfg
+        }
+        'board' {
+            if ($Action -eq 'disable') {
+                $cfg.board.enabled = $false
+                Save-PkConfig $cfg $configPath
+                Write-Output 'The board pages stay as they are and are no longer rebuilt.'
+                exit 0
+            }
+            if ($Action -and $Action -ne 'enable') { Stop-Usage 'board -Action must be enable or disable.' }
+            $cfg.board.enabled = $true
+            Save-PkConfig $cfg $configPath
+            $res = Write-PkBoard $cfg $Date
+            foreach ($x in $res) { Write-Output ("{0}: {1}" -f $x.Result, $x.Page) }
+            Write-Output "Board: [[$(([string]$cfg.board.folder).Trim('/'))/Home]]. It is rebuilt after each change to groups, channels or tasks."
         }
         'migrate' {
             Save-PkConfig $cfg $configPath

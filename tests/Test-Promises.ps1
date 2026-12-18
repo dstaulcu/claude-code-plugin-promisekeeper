@@ -55,7 +55,8 @@ try {
     Check 'init writes promises.json' (Test-Path -LiteralPath $cfgPath)
     Check 'init starts the ledger' (Test-Path -LiteralPath $ledger)
     $cfg = [IO.File]::ReadAllText($cfgPath) | ConvertFrom-Json
-    Check 'config carries a schema version' ($cfg.schemaVersion -eq 2 -and @($cfg.promises)[0].schemaVersion -eq 2)
+    Check 'config carries a schema version' ($cfg.schemaVersion -eq 3 -and @($cfg.promises)[0].schemaVersion -eq 3)
+    Check 'init starts with the Main channel and no tasks' (@($cfg.channels).Count -eq 1 -and @($cfg.channels)[0].id -eq 'main' -and @($cfg.tasks).Count -eq 0 -and @($cfg.promises)[0].channel -eq 'main')
     Check 'init adds the daily-notes promise, active' (@($cfg.promises)[0].id -eq 'daily-notes' -and @($cfg.promises)[0].state -eq 'active')
     Check 'init does it once' ((Invoke-Pk init).Out -like 'Already set up*')
     Check 'bundle is off by default' ((Invoke-Pk bundle -Name chief-of-staff -Action status).Out -like '*off*')
@@ -224,7 +225,69 @@ try {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cli -Config $old migrate | Out-Null
     $m = [IO.File]::ReadAllText($old) | ConvertFrom-Json
     Check 'migrate renames proposed to suggested and cos-day-view to cos-morning-brief' (@($m.promises)[1].state -eq 'suggested' -and @($m.promises)[2].id -eq 'cos-morning-brief' -and @(@($m.promises)[2].dependsOn) -contains 'legacy')
-    Check 'migrate brings an old config to the current schema' ($m.schemaVersion -eq 2 -and @($m.promises)[0].schemaVersion -eq 2 -and @($m.promises)[0].state -eq 'active' -and $m.bundles.'chief-of-staff'.enabled -eq $false)
+    Check 'migrate gives an old config the Main channel and files its promises there' (@($m.channels)[0].id -eq 'main' -and @($m.promises)[0].channel -eq 'main' -and $m.board.enabled -eq $false)
+    Check 'migrate brings an old config to the current schema' ($m.schemaVersion -eq 3 -and @($m.promises)[0].schemaVersion -eq 3 -and @($m.promises)[0].state -eq 'active' -and $m.bundles.'chief-of-staff'.enabled -eq $false)
+
+    # ---- Groups, channels and tasks ----
+    $r = Invoke-Pk group-add -Title 'Home life'
+    Check 'group-add makes an id from the title' ($r.Code -eq 0 -and $r.Out -like '*home-life*')
+    Check 'a group id is unique' ((Invoke-Pk group-add -Title 'Home life').Code -eq 1)
+    $r = Invoke-Pk channel-add -Title 'House' -Group home-life -Topic 'Repairs and chores'
+    Check 'channel-add files the channel in its group' ($r.Code -eq 0 -and $r.Out -like '*house*in group home-life*')
+    Check 'a channel needs a known group' ((Invoke-Pk channel-add -Title 'Garden' -Group nope).Code -eq 1)
+    [void](Invoke-Pk channel-add -Title 'Work stuff' -Id work)
+    Check 'groups lists each group with its channels' ((Invoke-Pk groups).Out -like '*home-life*Home life*house*')
+    Check 'channels lists Main and the new channels' ((Invoke-Pk channels).Out -like 'main*house*work*')
+    Check 'the Main channel can''t be archived' ((Invoke-Pk channel-set -Id main -State archived).Code -eq 1)
+
+    $r = Invoke-Pk task-add -Title 'Fix the gate sensor' -Channel house -Due 2026-12-31
+    Check 'task-add numbers tasks and defaults to working' ($r.Code -eq 0 -and $r.Out -like 'Added task-1*working*house*')
+    Check 'task-add refuses an unknown channel' ((Invoke-Pk task-add -Title 'x' -Channel nowhere).Code -eq 1)
+    Check 'task-add refuses a bad due day' ((Invoke-Pk task-add -Title 'x' -Due tomorrow).Code -eq 1)
+    [void](Invoke-Pk task-add -Title 'Pick a paint color')
+    $r = Invoke-Pk task-set -Id 2 -State ready -Detail 'Which of the two greys?'
+    Check 'task-set takes a bare number and moves the task to ready' ($r.Code -eq 0 -and $r.Out -like 'task-2 is ready*')
+    $r = Invoke-Pk task-set -Id task-1 -State waiting -WaitingOn 'the installer'
+    Check 'old state words still work (waiting is stopped)' ($r.Out -like 'task-1 is stopped*')
+    $tj = (Invoke-Pk tasks -Format json).Out | ConvertFrom-Json
+    $t1 = @($tj | Where-Object { $_.Id -eq 'task-1' })[0]
+    $t2 = @($tj | Where-Object { $_.Id -eq 'task-2' })[0]
+    Check 'tasks lists each task with its channel and state' ($t1.State -eq 'stopped' -and $t1.WaitingOn -eq 'the installer' -and $t1.ChannelTitle -eq 'House' -and $t2.Channel -eq 'main' -and $t2.Note -like '*greys*')
+    $tmd = (Invoke-Pk tasks).Out
+    Check 'the task list puts ready for you first' ($tmd -match '(?s)## Ready for you \(1\).*task-2.*## Stopped \(1\).*task-1')
+    Check 'tasks filters by channel' (((Invoke-Pk tasks -Channel house -Format json).Out | ConvertFrom-Json | ForEach-Object { $_.Id }) -join ',' -eq 'task-1')
+    Check 'a task''s changes are in the ledger' ((Get-Ledger) -match '\| task-ready \| task-2 \|' -and (Get-Ledger) -match '\| task-added \| task-1 \|')
+
+    $ev = Write-Json 'ev.json' @{ id = 'log-closed-tasks'; description = 'Log each closed task in the daily note.'; cadence = 'event'; channel = 'house'; kept = @{ description = 'A Completed bullet names the task.' } }
+    Check 'a promise can be filed in a channel' ((Invoke-Pk add -File $ev).Code -eq 0 -and (Invoke-Pk list).Out -like '*log-closed-tasks*channel house*')
+    $evBad = Write-Json 'evbad.json' @{ id = 'nowhere-promise'; description = 'x'; cadence = 'on-demand'; channel = 'nowhere'; kept = @{ description = 'x' } }
+    Check 'a promise must name a known channel' ((Invoke-Pk add -File $evBad).Code -eq 1)
+    [void](Invoke-Pk task-set -Id 1 -Promise log-closed-tasks)
+    $r = Invoke-Pk task-set -Id 1 -State resolved
+    Check 'resolving a task that keeps an event promise makes the promise due' ($r.Out -like '*Due: log-closed-tasks*' -and (Get-Row 'log-closed-tasks').Status -eq 'due')
+    $tj = (Invoke-Pk tasks -Format json).Out | ConvertFrom-Json
+    Check 'a resolved task waits on no one' (@($tj | Where-Object { $_.Id -eq 'task-1' })[0].WaitingOn -eq '')
+    $r = Invoke-Pk move -Id task-2 -Channel work
+    Check 'move files a task in another channel' ($r.Code -eq 0 -and (((Invoke-Pk tasks -Channel work -Format json).Out | ConvertFrom-Json) | ForEach-Object { $_.Id }) -contains 'task-2')
+    Check 'move files a promise in another channel' ((Invoke-Pk move -Id log-closed-tasks -Channel main).Code -eq 0 -and (Invoke-Pk list).Out -notlike '*channel house*')
+    Check 'an archived channel takes no new tasks' ((Invoke-Pk channel-set -Id work -State archived).Code -eq 0 -and (Invoke-Pk task-add -Title 'x' -Channel work).Code -eq 1)
+    [void](Invoke-Pk channel-set -Id work -State active)
+
+    # ---- Board pages ----
+    $boardDir = Join-Path $vault 'Promises\Board'
+    New-Item -ItemType Directory -Path (Join-Path $boardDir 'Channels') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $boardDir 'Channels\work.md'), "# My own notes about work`n")
+    $r = Invoke-Pk board
+    Check 'board writes Home, Tasks and a page per channel' ($r.Code -eq 0 -and (Test-Path (Join-Path $boardDir 'Home.md')) -and (Test-Path (Join-Path $boardDir 'Tasks.md')) -and (Test-Path (Join-Path $boardDir 'Channels\house.md')) -and (Test-Path (Join-Path $boardDir 'Channels\main.md')))
+    Check 'board never overwrites a page the user made' ($r.Out -like '*skipped: Promises/Board/Channels/work.md*' -and [IO.File]::ReadAllText((Join-Path $boardDir 'Channels\work.md')) -like '# My own notes*')
+    $homePage = [IO.File]::ReadAllText((Join-Path $boardDir 'Home.md'))
+    Check 'Home starts with what is ready for the user' ($homePage -like '*generated-by: promise-keeper*' -and $homePage -match '(?s)## Ready for you \(1\).*task-2.*Pick a paint color')
+    Check 'Home lists channels under their group' ($homePage -match '(?s)## Channels.*Promises/Board/Channels/main\|Main.*## Home life.*Promises/Board/Channels/house\|House')
+    $housePage = [IO.File]::ReadAllText((Join-Path $boardDir 'Channels\house.md'))
+    Check 'a channel page shows its group and tasks' ($housePage -like '*Group: Home life*' -and $housePage -match '(?s)### Resolved.*task-1')
+    [void](Invoke-Pk task-add -Title 'Call the roofer' -Channel house)
+    Check 'the board is rebuilt after each change' ([IO.File]::ReadAllText((Join-Path $boardDir 'Channels\house.md')) -like '*Call the roofer*')
+    Check 'board -Action disable stops the rebuilding' ((Invoke-Pk board -Action disable).Code -eq 0 -and (Invoke-Pk task-add -Title 'Quiet task').Out -notlike '*Board updated*')
 
     # ---- Discovery on an already set-up vault (no setup questions) ----
     $v3 = Join-Path $root 'Set Up Vault'

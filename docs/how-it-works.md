@@ -18,7 +18,7 @@ sequenceDiagram
         H->>E: report -Format brief
         E->>V: read promises.json and the ledger
         E-->>H: due today, open misses and fixes, at risk, broken
-        H-->>CC: vault layout, today's note, engine command line, promises due and missed, bundle on or off
+        H-->>CC: vault layout, today's note, engine command line, promises due and missed, tasks ready for you, bundle on or off
         Note over CC: the first reply raises any miss, with its one-step fix
     end
 ```
@@ -79,6 +79,29 @@ sequenceDiagram
 ```
 
 With the bundle off, `morning-brief` and `audience-draft` stop at their first step and the session context says the bundle is off.
+
+## A task that keeps a promise
+
+```mermaid
+sequenceDiagram
+    participant U as You
+    participant C as Claude
+    participant E as Promise engine
+    participant V as Vault
+    U->>C: /promise-keeper:tasks add fix the gate sensor, in House
+    C->>E: task-add -Title ... -Channel house -Promise log-closed-tasks
+    E->>V: ledger: task-added task-1
+    E->>V: rebuild the board pages (if on)
+    U->>C: the installer has to come back
+    C->>E: task-set -Id 1 -State stopped -WaitingOn "the installer"
+    U->>C: it's fixed
+    C->>E: task-set -Id 1 -State resolved
+    E->>V: ledger: task-resolved task-1, then due log-closed-tasks
+    E-->>C: task-1 is resolved. Due: log-closed-tasks
+    C->>V: log the closed task in today's note, then record the keep
+```
+
+Tasks never leave the vault: they live in `promises.json`, every change is a ledger line, and the board pages (Home, Tasks, one per channel) are rebuilt from them. A board page you made yourself, with no `generated-by: promise-keeper` in its frontmatter, is left alone.
 
 ## The end-of-session nudge
 

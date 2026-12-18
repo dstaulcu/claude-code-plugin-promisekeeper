@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Tasks, channels and groups, like Claude Duet.** `/promise-keeper:tasks` keeps a tasks list in the same four states as Claude Duet (working, ready for you, stopped, resolved), ready for you first. `/promise-keeper:channels` files tasks and promises in channels (Main holds everything else) and channels in groups. Resolving a task that keeps an event promise makes that promise due. Each session start names the tasks ready for you.
+- **Board pages in your vault.** `/promise-keeper:channels board on` writes `Promises/Board/Home.md`, `Tasks.md` and one page per channel, and rebuilds them after each change. A page you made yourself is never overwritten.
+- **Schema 3.** `promises.json` gains `groups`, `channels`, `tasks` and `board`, and each promise a `channel`. Older files are read as before; `migrate` writes the new version.
 - **Names that match Claude Duet.** A promise waiting for your yes is now **suggested** (was proposed), a finished one is **archived** (was retired), and the Chief of Staff "day view" is the **morning brief** (`/promise-keeper:morning-brief`, promise `cos-morning-brief`, heading `### Morning brief`). Old names still work, and `/promise-keeper:promises` reads older configs and ledgers as before; run `migrate` to rewrite the config at schema version 2.
 - **A keep right after a miss counts.** When a miss and a keep were written in the same second, the report could show the promise as missed. It now follows the order the ledger lines were written.
 - **Ledger lines and tag sources fixed.** Ledger lines now keep the time, event and id as separate fields (they were joined, so the report lost every keep), and team and core tags are found on machines whose temp folder uses a short path name.

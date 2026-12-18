@@ -19,6 +19,7 @@ Your AI assistant makes small promises about your notes, and keeps them. When it
 - **Every promise is a small contract.** "Keep today's daily note current" says who keeps it, who it is for, when it is due, and how anyone can tell it was kept.
 - **Every keep leaves proof.** A line in a promise ledger in your vault, with the note, the time and a short fingerprint of what was written. No proof, not kept.
 - **A missed promise is never silent.** The next session raises it in its first reply, with one step to fix it. Three misses in a row and it suggests changing or retiring the promise.
+- **Tasks, channels and groups, like Claude Duet.** Keep a list of tasks (working, ready for you, stopped, resolved), file tasks and promises in channels, and file channels in groups. Optional pages in your vault (Home, Tasks and one per channel) show it all at a glance.
 - **Chief of Staff, if you want it.** An opt-in bundle that lays out your day and drafts updates for a named reader. Off until you turn it on.
 
 Nothing it writes leaves your computer, and nothing private is ever routed to a team vault.
@@ -71,6 +72,8 @@ Claude: Missed promise: daily-notes for 2026-12-16 (Keep today's daily note curr
 | `/promise-keeper:promises pause \| resume \| archive <id>` | Changes a promise's state. Archived is final; history stays. |
 | `/promise-keeper:promises renegotiate <id>` | Changes a promise's terms. The old terms stay in its history. |
 | `/promise-keeper:promises bundle chief-of-staff on \| off` | Turns the Chief of Staff bundle on or off. |
+| `/promise-keeper:tasks` | Your tasks, ready for you first. Also adds, changes, moves and resolves them (`/promise-keeper:tasks add <what>`). |
+| `/promise-keeper:channels` | Your channels and groups. Also adds, archives and files them, and turns the board pages on (`/promise-keeper:channels board on`). |
 | `/promise-keeper:log-session [what to log]` | Logs this session in today's daily note now. |
 | `/promise-keeper:morning-brief` | Chief of Staff: lays out today in your daily note (bundle on only). |
 | `/promise-keeper:audience-draft <reader> <what>` | Chief of Staff: drafts an update shaped for one reader. You send it (bundle on only). |
